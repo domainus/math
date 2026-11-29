@@ -314,3 +314,16 @@ the modulo-11 ratio method, see the
 [Type-II corridor writeup](https://github.com/nightwarelabz/centl/blob/main/research/erdos-straus/STRONG-ES-Q11-EXACT-FILTER.md)
 and its
 [Type-I companion](https://github.com/nightwarelabz/centl/blob/main/research/erdos-straus/Q11-TYPE-I-COMPANION.md).
+
+### Two third-candidate completions using the prime p
+
+The additional factor `p` in `p*x` can change what is attainable.
+When `3 | x` and a prime `q | x` has residue 2 with `p ≡ 4 (mod 11)`,
+the split `(3,p*q)` works. When `q` has residue 6 with
+`p ≡ 3 (mod 11)`, use `(1,3*p*q)`. Both products divide `p*x`.
+These conditions cover `x = 3*q*t*m` with `m ≡ 1 (mod 11)` and
+`q,t` both of residue 2 or both of residue 6. They allow `q = t`.
+The audit checks the cases at `p = 146161` and `p = 44641`.
+The [Type-I companion](https://github.com/nightwarelabz/centl/blob/main/research/erdos-straus/Q11-TYPE-I-COMPANION.md)
+discusses the related use of `p` in the modulo-11 ratio test.
+These are sufficient cases, not an unrestricted third-candidate test.

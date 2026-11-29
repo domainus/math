@@ -9,14 +9,12 @@ private theorem coprime_cast {a b : ℕ} (h : Nat.Coprime a b) :
   rw [show a.gcd b = 1 from h] at he
   simpa [mul_comm] using he.symm
 
-/-- When the third candidate is divisible by 3, one prime factor in residue
-class 7, 8 or 10 modulo 11 suffices for an ordered completion. -/
-theorem fixed_first_eleven_of_prime_factor {p x q : ℕ} (hp : p.Prime)
-    (hp11 : 11 < p) (hpx : p + 11 = 4*x) (hx3 : 3 ∣ x)
-    (hq : q.Prime) (hqx : q ∣ x)
-    (hres : q % 11 = 7 ∨ q % 11 = 8 ∨ q % 11 = 10) :
-    ∃ y z : ℕ, x < y ∧ y < z ∧
-      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+private theorem eleven_split {p x : ℕ} (hp : p.Prime)
+    (hp11 : 11 < p) (hpx : p + 11 = 4*x) :
+    (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) ↔
+      ∃ r s : ℤ, 0 < r ∧ r < s ∧ IsCoprime r s ∧
+        r*s ∣ (p : ℤ)*(x : ℤ) ∧ (11 : ℤ) ∣ r+s := by
   have hx : 0 < x := by omega
   have hp11prime : (11 : ℕ).Prime := by decide
   have hnp : ¬ (11 : ℕ) ∣ p := fun hd =>
@@ -34,8 +32,18 @@ theorem fixed_first_eleven_of_prime_factor {p x q : ℕ} (hp : p.Prime)
   have hpx' : (p : ℤ) + 11 = 4*(x : ℤ) := by exact_mod_cast hpx
   have hsize : 11*(x : ℤ) < (p : ℤ)*(x : ℤ) :=
     mul_lt_mul_of_pos_right (by exact_mod_cast hp11) (by exact_mod_cast hx)
-  apply (fixed_first_iff_reduced_coprime_split (k := 1) hp.pos hx (by decide)
-    (by positivity) (by decide) hcop' (by omega) (by ring) hsize).mpr
+  exact fixed_first_iff_reduced_coprime_split (k := 1) hp.pos hx (by decide)
+    (by positivity) (by decide) hcop' (by omega) (by ring) hsize
+
+/-- When the third candidate is divisible by 3, one prime factor in residue
+class 7, 8 or 10 modulo 11 suffices for an ordered completion. -/
+theorem fixed_first_eleven_of_prime_factor {p x q : ℕ} (hp : p.Prime)
+    (hp11 : 11 < p) (hpx : p + 11 = 4*x) (hx3 : 3 ∣ x)
+    (hq : q.Prime) (hqx : q ∣ x)
+    (hres : q % 11 = 7 ∨ q % 11 = 8 ∨ q % 11 = 10) :
+    ∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+  apply (eleven_split hp hp11 hpx).mpr
   have hqgt : 3 < q := by omega
   have hqgt' : (3 : ℤ) < q := by exact_mod_cast hqgt
   have h3q : Nat.Coprime 3 q :=
@@ -110,15 +118,7 @@ theorem fixed_first_eleven_of_nine_dvd_iff {p x : ℕ} (hp : p.Prime)
     apply hnp
     rcases h with ⟨k, hk⟩
     exact ⟨4*k-1, by omega⟩
-  have hcop : IsCoprime (11 : ℤ) ((p : ℤ)*(x : ℤ)) := by
-    have hc : Nat.Coprime 11 (p*x) :=
-      (h11p.coprime_iff_not_dvd).mpr fun h => (h11p.dvd_mul.mp h).elim hnp hnx
-    exact_mod_cast (coprime_cast hc)
-  have hpx' : (p : ℤ) + 11 = 4*(x : ℤ) := by exact_mod_cast hpx
-  have hsize : 11*(x : ℤ) < (p : ℤ)*(x : ℤ) :=
-    mul_lt_mul_of_pos_right (by exact_mod_cast hp11) (by exact_mod_cast hx)
-  have hsplit := fixed_first_iff_reduced_coprime_split (k := 1) hp.pos hx (by decide)
-    (by positivity) (by decide) hcop (by omega) (by ring) hsize
+  have hsplit := eleven_split hp hp11 hpx
   classical
   constructor
   · intro hex
@@ -202,5 +202,64 @@ theorem residual840_third_candidate_of_nine_dvd_iff {p : ℕ}
   dsimp only
   apply fixed_first_eleven_of_nine_dvd_iff hp _ _ hx9
   all_goals obtain h | h | h | h | h | h := hr <;> omega
+
+/-- A fixed first denominator can also be completed by using the factor p
+of the reduced denominator. These residue pairs cover the two same-residue
+primitive-factor cases of the modulo-11 ratio test. -/
+theorem fixed_first_eleven_of_numerator_prime_residues {p x q : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x) (hx3 : 3 ∣ x)
+    (hq : q.Prime) (hqx : q ∣ x)
+    (hres : (p % 11 = 4 ∧ q % 11 = 2) ∨ (p % 11 = 3 ∧ q % 11 = 6)) :
+    ∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+  apply (eleven_split hp hp11 hpx).mpr
+  have hthree : (3 : ℕ).Prime := by decide
+  have hnp : ¬ (3 : ℕ) ∣ p := fun hd =>
+    (Nat.ne_of_lt (by omega : 3 < p)) ((Nat.prime_dvd_prime_iff_eq hthree hp).mp hd)
+  have hq3 : q ≠ 3 := by
+    rcases hres with ⟨_,hh⟩ | ⟨_,hh⟩ <;> omega
+  have hnq : ¬ (3 : ℕ) ∣ q := fun hd =>
+    hq3 ((Nat.prime_dvd_prime_iff_eq hthree hq).mp hd).symm
+  have h3q : Nat.Coprime 3 q := hthree.coprime_iff_not_dvd.mpr hnq
+  have h3pq : Nat.Coprime 3 (p*q) :=
+    hthree.coprime_iff_not_dvd.mpr fun hd => (hthree.dvd_mul.mp hd).elim hnp hnq
+  have ha : (3*q : ℕ) ∣ x := h3q.mul_dvd_of_dvd_of_dvd hx3 hqx
+  have hdN : 3*(p*q) ∣ p*x := by
+    simpa only [mul_left_comm] using (Nat.mul_dvd_mul_left p ha)
+  have hd : (3 : ℤ)*((p : ℤ)*(q : ℤ)) ∣ (p : ℤ)*(x : ℤ) := by exact_mod_cast hdN
+  have hc : IsCoprime (3 : ℤ) ((p : ℤ)*(q : ℤ)) := by
+    exact_mod_cast (coprime_cast h3pq)
+  have hgt : 3 < p*q := by
+    exact lt_of_lt_of_le (by omega : 3 < p)
+      (by simpa using Nat.mul_le_mul_left p hq.pos)
+  have hgt' : (3 : ℤ) < (p : ℤ)*(q : ℤ) := by exact_mod_cast hgt
+  rcases hres with ⟨hp4,hq2⟩ | ⟨hp3,hq6⟩
+  · have hm : (p*q) % 11 = 8 := by rw [Nat.mul_mod,hp4,hq2]
+    have hm' : ((p : ℤ)*(q : ℤ)) % 11 = 8 := by exact_mod_cast hm
+    exact ⟨3,(p : ℤ)*q,by decide,hgt',hc,hd,
+      ⟨((p : ℤ)*q)/11+1,by omega⟩⟩
+  · have hm : (p*q) % 11 = 7 := by rw [Nat.mul_mod,hp3,hq6]
+    have hm' : ((p : ℤ)*(q : ℤ)) % 11 = 7 := by exact_mod_cast hm
+    exact ⟨1,3*((p : ℤ)*q),by decide,by omega,⟨1,0,by ring⟩,
+      by simpa only [one_mul] using hd,⟨3*((p : ℤ)*q/11)+2,by omega⟩⟩
+
+/-- The two same-residue thin cases, allowing the same prime twice. -/
+theorem fixed_first_eleven_of_same_primitive_residue {p x q t m : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x)
+    (hfac : x = 3*q*t*m) (hq : q.Prime) (hm : m % 11 = 1)
+    (hres : (q % 11 = 2 ∧ t % 11 = 2) ∨ (q % 11 = 6 ∧ t % 11 = 6)) :
+    ∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+  have hx3 : 3 ∣ x := ⟨q*t*m, by rw [hfac]; ring⟩
+  have hqx : q ∣ x := ⟨3*t*m, by rw [hfac]; ring⟩
+  have hpm : p % 11 = (4*x) % 11 := by omega
+  rw [Nat.mul_mod 4 x 11, hfac, Nat.mul_mod (3*q*t) m 11,
+    Nat.mul_mod (3*q) t 11, Nat.mul_mod 3 q 11, hm] at hpm
+  apply fixed_first_eleven_of_numerator_prime_residues hp hp11 hpx hx3 hq hqx
+  rcases hres with ⟨h1,h2⟩ | ⟨h1,h2⟩
+  · rw [h1,h2] at hpm
+    exact Or.inl ⟨hpm,h1⟩
+  · rw [h1,h2] at hpm
+    exact Or.inr ⟨hpm,h1⟩
 
 end ErdosStraus

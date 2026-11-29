@@ -223,3 +223,12 @@ example : (765 : ℕ) < 213430 ∧ (213430 : ℕ) < 32654790 ∧
 
 example : (1053 : ℕ) < 680562 ∧ (680562 : ℕ) < 983034 ∧
     (4 / (4201 : ℚ)) = 1/1053 + 1/680562 + 1/983034 := by norm_num
+
+#print axioms fixed_first_eleven_of_numerator_prime_residues
+#print axioms fixed_first_eleven_of_same_primitive_residue
+
+example : (36543 : ℕ) < 485560896 ∧ (485560896 : ℕ) < 307536953187776 ∧
+    (4 / (146161 : ℚ)) = 1/36543 + 1/485560896 + 1/307536953187776 := by norm_num
+
+example : (11163 : ℕ) < 45302504 ∧ (45302504 : ℕ) < 370089881834712 ∧
+    (4 / (44641 : ℚ)) = 1/11163 + 1/45302504 + 1/370089881834712 := by norm_num
