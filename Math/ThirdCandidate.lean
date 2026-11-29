@@ -262,4 +262,104 @@ theorem fixed_first_eleven_of_same_primitive_residue {p x q t m : ℕ}
   · rw [h1,h2] at hpm
     exact Or.inr ⟨hpm,h1⟩
 
+private theorem eleven_of_unordered_split {p x r s : ℕ} (hp : p.Prime)
+    (hp11 : 11 < p) (hpx : p + 11 = 4*x)
+    (hr : 0 < r) (hs : 0 < s) (hc : Nat.Coprime r s)
+    (hd : r*s ∣ p*x) (hm : 11 ∣ r+s) :
+    ∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+  have hne : r ≠ s := by
+    intro he
+    subst s
+    have he : r = 1 := by simpa [Nat.Coprime] using hc
+    omega
+  have hr' : (0 : ℤ) < r := by exact_mod_cast hr
+  have hs' : (0 : ℤ) < s := by exact_mod_cast hs
+  have hd' : (r : ℤ)*(s : ℤ) ∣ (p : ℤ)*(x : ℤ) := by exact_mod_cast hd
+  have hm' : (11 : ℤ) ∣ (r : ℤ)+(s : ℤ) := by exact_mod_cast hm
+  have hc' := coprime_cast hc
+  apply (eleven_split hp hp11 hpx).mpr
+  by_cases hl : r < s
+  · exact ⟨r,s,hr',by exact_mod_cast hl,hc',hd',hm'⟩
+  · have hl' : s < r := by omega
+    exact ⟨s,r,hs',by exact_mod_cast hl',hc'.symm,
+      by simpa only [mul_comm (s : ℤ) r] using hd',
+      by simpa only [add_comm (s : ℤ) r] using hm'⟩
+
+/-- A second, distinct prime in a nonidentity square class, together with
+a prime in primitive residue class 2 or 6, gives a third-candidate completion. -/
+theorem fixed_first_eleven_of_distinct_square_factor {p x a q : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x) (hx3 : 3 ∣ x)
+    (ha : a.Prime) (hax : a ∣ x) (ha3 : a ≠ 3) (hq : q.Prime) (hqx : q ∣ x)
+    (har : a % 11 = 3 ∨ a % 11 = 4 ∨ a % 11 = 5 ∨ a % 11 = 9)
+    (hqr : q % 11 = 2 ∨ q % 11 = 6) :
+    ∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+  have h3 : (3 : ℕ).Prime := by decide
+  have hq3 : q ≠ 3 := by omega
+  have haq : a ≠ q := by
+    intro he
+    subst q
+    omega
+  have c3a := (Nat.coprime_primes h3 ha).mpr ha3.symm
+  have c3q := (Nat.coprime_primes h3 hq).mpr hq3.symm
+  have caq := (Nat.coprime_primes ha hq).mpr haq
+  have hdiv : 3*a*q ∣ x :=
+    (Nat.coprime_mul_iff_left.mpr ⟨c3q,caq⟩).mul_dvd_of_dvd_of_dvd
+      (c3a.mul_dvd_of_dvd_of_dvd hx3 hax) hqx
+  obtain ⟨m,hm⟩ := hdiv
+  have hap := ha.pos
+  have hqp := hq.pos
+  rcases har with har | har | har | har <;> rcases hqr with hqr | hqr
+  · apply eleven_of_unordered_split (r := q) (s := 3*a) hp hp11 hpx
+      (by positivity) (by positivity) (Nat.coprime_mul_iff_right.mpr ⟨c3q.symm,caq.symm⟩) ⟨p*m,by rw [hm]; ring⟩
+    apply Nat.dvd_of_mod_eq_zero
+    rw [Nat.add_mod,Nat.mul_mod 3 a 11,har,hqr]
+  · apply eleven_of_unordered_split (r := 1) (s := 3*a*q) hp hp11 hpx
+      (by positivity) (by positivity) (Nat.coprime_one_left _) ⟨p*m,by rw [hm]; ring⟩
+    apply Nat.dvd_of_mod_eq_zero
+    rw [Nat.add_mod,Nat.mul_mod (3*a) q 11,Nat.mul_mod 3 a 11,har,hqr]
+  · apply eleven_of_unordered_split (r := 3) (s := a*q) hp hp11 hpx
+      (by positivity) (by positivity) (Nat.coprime_mul_iff_right.mpr ⟨c3a,c3q⟩) ⟨p*m,by rw [hm]; ring⟩
+    apply Nat.dvd_of_mod_eq_zero
+    rw [Nat.add_mod,Nat.mul_mod a q 11,har,hqr]
+  · apply eleven_of_unordered_split (r := a) (s := 3*q) hp hp11 hpx
+      (by positivity) (by positivity) (Nat.coprime_mul_iff_right.mpr ⟨c3a.symm,caq⟩) ⟨p*m,by rw [hm]; ring⟩
+    apply Nat.dvd_of_mod_eq_zero
+    rw [Nat.add_mod,Nat.mul_mod 3 q 11,har,hqr]
+  · apply eleven_of_unordered_split (r := 1) (s := a*q) hp hp11 hpx
+      (by positivity) (by positivity) (Nat.coprime_one_left _) ⟨3*p*m,by rw [hm]; ring⟩
+    apply Nat.dvd_of_mod_eq_zero
+    rw [Nat.add_mod,Nat.mul_mod a q 11,har,hqr]
+  · apply eleven_of_unordered_split (r := q) (s := a) hp hp11 hpx
+      (by positivity) (by positivity) (caq.symm) ⟨3*p*m,by rw [hm]; ring⟩
+    apply Nat.dvd_of_mod_eq_zero
+    rw [Nat.add_mod,har,hqr]
+  · apply eleven_of_unordered_split (r := q) (s := a) hp hp11 hpx
+      (by positivity) (by positivity) (caq.symm) ⟨3*p*m,by rw [hm]; ring⟩
+    apply Nat.dvd_of_mod_eq_zero
+    rw [Nat.add_mod,har,hqr]
+  · apply eleven_of_unordered_split (r := 1) (s := a*q) hp hp11 hpx
+      (by positivity) (by positivity) (Nat.coprime_one_left _) ⟨3*p*m,by rw [hm]; ring⟩
+    apply Nat.dvd_of_mod_eq_zero
+    rw [Nat.add_mod,Nat.mul_mod a q 11,har,hqr]
+
+/-- The four possible residue pairs from three primitive prime-factor
+occurrences, grouped into the class-2 product a and the class-6 product b. -/
+theorem fixed_first_eleven_of_three_primitive_products {p x a b : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x)
+    (ha : 0 < a) (hb : 0 < b) (hc : Nat.Coprime a (3*b))
+    (hd : 3*a*b ∣ x)
+    (hm : (a % 11 = 1 ∧ b % 11 = 7) ∨ (a % 11 = 2 ∧ b % 11 = 3) ∨
+      (a % 11 = 4 ∧ b % 11 = 6) ∨ (a % 11 = 8 ∧ b % 11 = 1)) :
+    ∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+  have hprod : a*(3*b) ∣ p*x := by
+    obtain ⟨m,hx⟩ := hd
+    exact ⟨p*m,by rw [hx]; ring⟩
+  apply eleven_of_unordered_split hp hp11 hpx ha (by positivity) hc hprod
+  apply Nat.dvd_of_mod_eq_zero
+  rcases hm with ⟨h,k⟩ | ⟨h,k⟩ | ⟨h,k⟩ | ⟨h,k⟩ <;>
+    rw [Nat.add_mod, Nat.mul_mod 3 b 11, h, k]
+
 end ErdosStraus

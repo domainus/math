@@ -327,3 +327,24 @@ The audit checks the cases at `p = 146161` and `p = 44641`.
 The [Type-I companion](https://github.com/nightwarelabz/centl/blob/main/research/erdos-straus/Q11-TYPE-I-COMPANION.md)
 discusses the related use of `p` in the modulo-11 ratio test.
 These are sufficient cases, not an unrestricted third-candidate test.
+
+### Further constructive third-candidate cases
+
+Assume `3 | x`. A prime `a | x`, distinct from 3, in a nonidentity
+square class and a prime `q | x` in class 2 or 6 yield one of these
+coprime pairs (sort the two entries before applying the split test):
+
+| a modulo 11 | q modulo 11 = 2 | q modulo 11 = 6 |
+| --- | --- | --- |
+| 3 | `(q,3*a)` | `(1,3*a*q)` |
+| 4 | `(3,a*q)` | `(a,3*q)` |
+| 5 | `(1,a*q)` | `(q,a)` |
+| 9 | `(q,a)` | `(1,a*q)` |
+
+Also, positive products `a,b` of selected class-2 and class-6
+prime occurrences, respectively, can encode three occurrences using
+the four residue pairs `(1,7), (2,3), (4,6), (8,1)`. The Lean lemma
+takes those residues, `gcd(a,3*b) = 1`, and `3*a*b | x` as hypotheses.
+The split is `(a,3*b)`, reordered if necessary. This is the explicit
+witness step, not the general factor-selection lemma or a necessity
+proof. The audit includes `p = 24481` and `p = 971401`.
