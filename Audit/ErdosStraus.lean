@@ -213,3 +213,13 @@ example : (285 : ℕ) < 33870 ∧ (33870 : ℕ) < 214510 ∧
 
 example : (1713 : ℕ) < 1067196 ∧ (1067196 : ℕ) < 609368916 ∧
     (4 / (6841 : ℚ)) = 1/1713 + 1/1067196 + 1/609368916 := by norm_num
+
+#print axioms fixed_first_eleven_of_nine_dvd_iff
+#print axioms residual840_third_candidate_of_nine_dvd_iff
+
+-- The new residue 6 and residue 2 split constructions, respectively.
+example : (765 : ℕ) < 213430 ∧ (213430 : ℕ) < 32654790 ∧
+    (4 / (3049 : ℚ)) = 1/765 + 1/213430 + 1/32654790 := by norm_num
+
+example : (1053 : ℕ) < 680562 ∧ (680562 : ℕ) < 983034 ∧
+    (4 / (4201 : ℚ)) = 1/1053 + 1/680562 + 1/983034 := by norm_num

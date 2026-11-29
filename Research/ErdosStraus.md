@@ -295,3 +295,22 @@ is reduced. For the three residues use the coprime splits
 `(1,3*q)`, `(3,q)`, and `(1,q)`, respectively. The audit includes
 one example per residue. This is sufficient, not necessary: more than
 one prime factor (or a higher power) can contribute to a completion.
+
+### Exact third-candidate test when the first denominator is a multiple of nine
+
+In the branch `9 | x`, the third candidate admits an ordered completion
+if and only if some prime factor of `x` has a nonzero nonsquare residue
+modulo 11: one of 2, 6, 7, 8, or 10. The first two classes use the
+coprime pairs `(9,q)` (reordered if necessary) and `(1,9*q)`; the other
+three use the earlier sufficient test. If all prime factors of `x`
+are squares modulo 11, then so are `x`, `p ≡ 4*x (mod 11)`, and all
+positive divisors of `p*x`. Two nonzero squares cannot sum to zero
+modulo 11. Thus the split criterion rules out completion at this `x`.
+
+The audit checks concrete decompositions for `p = 3049` and `p = 4201`.
+This is a classification of a specified first denominator under
+`9 | x`, not a proof of the conjecture. For related public analysis of
+the modulo-11 ratio method, see the
+[Type-II corridor writeup](https://github.com/nightwarelabz/centl/blob/main/research/erdos-straus/STRONG-ES-Q11-EXACT-FILTER.md)
+and its
+[Type-I companion](https://github.com/nightwarelabz/centl/blob/main/research/erdos-straus/Q11-TYPE-I-COMPANION.md).

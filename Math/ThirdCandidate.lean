@@ -66,4 +66,141 @@ theorem residual840_third_candidate_of_prime_factor {p q : ℕ}
   apply fixed_first_eleven_of_prime_factor hp _ _ _ hq hqx hres
   all_goals obtain h | h | h | h | h | h := hr <;> omega
 
+private def SquareEleven (a : ℕ) : Prop :=
+  a % 11 = 1 ∨ a % 11 = 3 ∨ a % 11 = 4 ∨ a % 11 = 5 ∨ a % 11 = 9
+
+private theorem squareEleven_mul {a b : ℕ}
+    (ha : SquareEleven a) (hb : SquareEleven b) : SquareEleven (a*b) := by
+  unfold SquareEleven at *
+  rw [Nat.mul_mod]
+  rcases ha with h | h | h | h | h <;> rcases hb with k | k | k | k | k <;>
+    rw [h,k] <;> decide
+
+private theorem squareEleven_of_factors (n : ℕ) (hn : 0 < n)
+    (h : ∀ q : ℕ, q.Prime → q ∣ n → SquareEleven q) : SquareEleven n := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases h1 : n = 1
+    · subst n; exact Or.inl rfl
+    obtain ⟨q, hq, ⟨k, hk⟩⟩ := Nat.exists_prime_and_dvd h1
+    have hkpos : 0 < k := Nat.pos_of_ne_zero (fun hz => by
+      rw [hz, mul_zero] at hk
+      omega)
+    have hkn : k < n := by
+      rw [hk]
+      simpa using Nat.mul_lt_mul_of_pos_right hq.one_lt hkpos
+    rw [hk]
+    exact squareEleven_mul (h q hq ⟨k, hk⟩) (ih k hkn hkpos (fun r hr hrd =>
+      h r hr (hrd.trans ⟨q, by simpa [mul_comm] using hk⟩)))
+
+/-- Exact fixed-denominator criterion when 9 divides the third candidate.
+The five listed residues are precisely the nonsquares modulo 11. -/
+theorem fixed_first_eleven_of_nine_dvd_iff {p x : ℕ} (hp : p.Prime)
+    (hp11 : 11 < p) (hpx : p + 11 = 4*x) (hx9 : 9 ∣ x) :
+    (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) ↔
+    ∃ q : ℕ, q.Prime ∧ q ∣ x ∧
+      (q % 11 = 2 ∨ q % 11 = 6 ∨ q % 11 = 7 ∨ q % 11 = 8 ∨ q % 11 = 10) := by
+  have hx : 0 < x := by omega
+  have h11p : (11 : ℕ).Prime := by decide
+  have hnp : ¬ (11 : ℕ) ∣ p := fun hd =>
+    (Nat.ne_of_lt hp11) ((Nat.prime_dvd_prime_iff_eq h11p hp).mp hd)
+  have hnx : ¬ (11 : ℕ) ∣ x := by
+    intro h
+    apply hnp
+    rcases h with ⟨k, hk⟩
+    exact ⟨4*k-1, by omega⟩
+  have hcop : IsCoprime (11 : ℤ) ((p : ℤ)*(x : ℤ)) := by
+    have hc : Nat.Coprime 11 (p*x) :=
+      (h11p.coprime_iff_not_dvd).mpr fun h => (h11p.dvd_mul.mp h).elim hnp hnx
+    exact_mod_cast (coprime_cast hc)
+  have hpx' : (p : ℤ) + 11 = 4*(x : ℤ) := by exact_mod_cast hpx
+  have hsize : 11*(x : ℤ) < (p : ℤ)*(x : ℤ) :=
+    mul_lt_mul_of_pos_right (by exact_mod_cast hp11) (by exact_mod_cast hx)
+  have hsplit := fixed_first_iff_reduced_coprime_split (k := 1) hp.pos hx (by decide)
+    (by positivity) (by decide) hcop (by omega) (by ring) hsize
+  classical
+  constructor
+  · intro hex
+    by_contra hnone
+    have hfac (q : ℕ) (hq : q.Prime) (hd : q ∣ x) : SquareEleven q := by
+      have hnot : ¬ (q % 11 = 2 ∨ q % 11 = 6 ∨ q % 11 = 7 ∨ q % 11 = 8 ∨ q % 11 = 10) :=
+        fun hn => hnone ⟨q,hq,hd,hn⟩
+      have h0 : q % 11 ≠ 0 := fun hz => hnx ((Nat.dvd_of_mod_eq_zero hz).trans hd)
+      have hlt : q % 11 < 11 := Nat.mod_lt _ (by decide)
+      unfold SquareEleven
+      omega
+    have hsqx := squareEleven_of_factors x hx hfac
+    have hsqp : SquareEleven p := by
+      have he : p % 11 = (4*x) % 11 := by omega
+      have h := squareEleven_mul (Or.inr (Or.inr (Or.inl rfl)) : SquareEleven 4) hsqx
+      simpa only [SquareEleven, ← he] using h
+    have hgood (n : ℕ) (hn : 0 < n) (hd : n ∣ p*x) : SquareEleven n :=
+      squareEleven_of_factors n hn (by
+        intro q hq hqn
+        rcases hq.dvd_mul.mp (hqn.trans hd) with hqp | hqx
+        · rwa [(Nat.prime_dvd_prime_iff_eq hq hp).mp hqp]
+        · exact hfac q hq hqx)
+    obtain ⟨r,s,hr,hrs,_,hd,hsum⟩ := hsplit.mp hex
+    have hri := Int.toNat_of_nonneg hr.le
+    have hsi := Int.toNat_of_nonneg (hr.trans hrs).le
+    have hdN : r.toNat*s.toNat ∣ p*x := by
+      exact_mod_cast (show (r.toNat : ℤ)*(s.toNat : ℤ) ∣ (p : ℤ)*(x : ℤ) by
+        simpa only [hri,hsi] using hd)
+    have hsN : 11 ∣ r.toNat+s.toNat := by
+      exact_mod_cast (show (11 : ℤ) ∣ (r.toNat : ℤ)+(s.toNat : ℤ) by
+        simpa only [hri,hsi] using hsum)
+    have hg1 := hgood r.toNat (by omega) ((dvd_mul_right _ _).trans hdN)
+    have hg2 := hgood s.toNat (by omega) ((dvd_mul_left _ _).trans hdN)
+    have hz := Nat.mod_eq_zero_of_dvd hsN
+    rw [Nat.add_mod] at hz
+    unfold SquareEleven at hg1 hg2
+    omega
+  · rintro ⟨q,hq,hqx,hres⟩
+    have hx3 : 3 ∣ x := (by decide : 3 ∣ (9 : ℕ)).trans hx9
+    rcases hres with h | h | h
+    · have h3q : Nat.Coprime 3 q :=
+        (Nat.coprime_primes (by decide : Nat.Prime 3) hq).mpr (by omega)
+      have h9q : Nat.Coprime 9 q := by
+        change Nat.Coprime (3^2) q
+        exact h3q.pow_left _
+      have hd : (9*q : ℕ) ∣ p*x :=
+        (h9q.mul_dvd_of_dvd_of_dvd hx9 hqx).trans (dvd_mul_left _ _)
+      have hd' : (9 : ℤ)*(q : ℤ) ∣ (p : ℤ)*(x : ℤ) := by exact_mod_cast hd
+      have hm : (q : ℤ) % 11 = 2 := by exact_mod_cast h
+      have hqpos : (0 : ℤ) < q := by exact_mod_cast hq.pos
+      have hsum : (11 : ℤ) ∣ 9 + (q : ℤ) := ⟨(q : ℤ)/11+1,by omega⟩
+      have hc : IsCoprime (9 : ℤ) (q : ℤ) := by exact_mod_cast (coprime_cast h9q)
+      apply hsplit.mpr
+      by_cases hlt : (q : ℤ) < 9
+      · exact ⟨q,9,hqpos,hlt,hc.symm,by simpa [mul_comm] using hd',
+          by simpa [add_comm] using hsum⟩
+      · exact ⟨9,q,by decide,by omega,hc,hd',hsum⟩
+    · have h3q : Nat.Coprime 3 q :=
+        (Nat.coprime_primes (by decide : Nat.Prime 3) hq).mpr (by omega)
+      have h9q : Nat.Coprime 9 q := by
+        change Nat.Coprime (3^2) q
+        exact h3q.pow_left _
+      have hd : (9*q : ℕ) ∣ p*x :=
+        (h9q.mul_dvd_of_dvd_of_dvd hx9 hqx).trans (dvd_mul_left _ _)
+      have hd' : (9 : ℤ)*(q : ℤ) ∣ (p : ℤ)*(x : ℤ) := by exact_mod_cast hd
+      have hm : (q : ℤ) % 11 = 6 := by exact_mod_cast h
+      apply hsplit.mpr
+      exact ⟨1,9*q,by decide,by omega,⟨1,0,by ring⟩,
+        by simpa only [one_mul] using hd',⟨9*((q : ℤ)/11)+5,by omega⟩⟩
+    · exact fixed_first_eleven_of_prime_factor hp hp11 hpx hx3 hq hqx h
+
+/-- Exact third-candidate test for residual primes in the branch `9 ∣ x`. -/
+theorem residual840_third_candidate_of_nine_dvd_iff {p : ℕ}
+    (hp : p.Prime) (hr : Residual840 (p % 840)) (hx9 : 9 ∣ (p+11)/4) :
+    let x := (p+11)/4
+    (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) ↔
+    ∃ q : ℕ, q.Prime ∧ q ∣ x ∧
+      (q % 11 = 2 ∨ q % 11 = 6 ∨ q % 11 = 7 ∨ q % 11 = 8 ∨ q % 11 = 10) := by
+  have hp2 := hp.two_le
+  dsimp only
+  apply fixed_first_eleven_of_nine_dvd_iff hp _ _ hx9
+  all_goals obtain h | h | h | h | h | h := hr <;> omega
+
 end ErdosStraus
