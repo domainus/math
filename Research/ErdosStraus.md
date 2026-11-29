@@ -348,3 +348,18 @@ takes those residues, `gcd(a,3*b) = 1`, and `3*a*b | x` as hypotheses.
 The split is `(a,3*b)`, reordered if necessary. This is the explicit
 witness step, not the general factor-selection lemma or a necessity
 proof. The audit includes `p = 24481` and `p = 971401`.
+
+### Two necessary-condition proof steps for the third candidate
+
+The obstruction from square residues does not use `9 | x`. An ordered
+completion at `x=(p+11)/4` requires a prime factor of `x` in one of
+the five nonzero nonsquare classes modulo 11. This is now a separate
+Lean theorem, reused in the branch where the condition is sufficient.
+
+A second lemma checks the finite allocation step for the exceptional
+nonidentity residue lists `[3,2,2]`, `[3,6,6]`, and `[3,2,6]`. For
+each list entry, allow assignment to the first product, the second
+product, or neither; none of the resulting pairs sums to zero modulo 11.
+It enumerates only 27 assignments per specified list, a finite Lean
+proof. Connecting these lists to every arithmetic split in the
+corresponding failure cases still requires a factorization argument.

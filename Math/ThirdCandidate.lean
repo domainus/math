@@ -101,12 +101,12 @@ private theorem squareEleven_of_factors (n : ℕ) (hn : 0 < n)
     exact squareEleven_mul (h q hq ⟨k, hk⟩) (ih k hkn hkpos (fun r hr hrd =>
       h r hr (hrd.trans ⟨q, by simpa [mul_comm] using hk⟩)))
 
-/-- Exact fixed-denominator criterion when 9 divides the third candidate.
-The five listed residues are precisely the nonsquares modulo 11. -/
-theorem fixed_first_eleven_of_nine_dvd_iff {p x : ℕ} (hp : p.Prime)
-    (hp11 : 11 < p) (hpx : p + 11 = 4*x) (hx9 : 9 ∣ x) :
-    (∃ y z : ℕ, x < y ∧ y < z ∧
-      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) ↔
+/-- Any ordered completion at the third candidate requires a prime factor
+of x in a nonsquare class modulo 11, even when 9 does not divide x. -/
+theorem fixed_first_eleven_requires_nonsquare_factor {p x : ℕ} (hp : p.Prime)
+    (hp11 : 11 < p) (hpx : p + 11 = 4*x)
+    (hex : ∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) :
     ∃ q : ℕ, q.Prime ∧ q ∣ x ∧
       (q % 11 = 2 ∨ q % 11 = 6 ∨ q % 11 = 7 ∨ q % 11 = 8 ∨ q % 11 = 10) := by
   have hx : 0 < x := by omega
@@ -120,42 +120,52 @@ theorem fixed_first_eleven_of_nine_dvd_iff {p x : ℕ} (hp : p.Prime)
     exact ⟨4*k-1, by omega⟩
   have hsplit := eleven_split hp hp11 hpx
   classical
-  constructor
-  · intro hex
-    by_contra hnone
-    have hfac (q : ℕ) (hq : q.Prime) (hd : q ∣ x) : SquareEleven q := by
-      have hnot : ¬ (q % 11 = 2 ∨ q % 11 = 6 ∨ q % 11 = 7 ∨ q % 11 = 8 ∨ q % 11 = 10) :=
-        fun hn => hnone ⟨q,hq,hd,hn⟩
-      have h0 : q % 11 ≠ 0 := fun hz => hnx ((Nat.dvd_of_mod_eq_zero hz).trans hd)
-      have hlt : q % 11 < 11 := Nat.mod_lt _ (by decide)
-      unfold SquareEleven
-      omega
-    have hsqx := squareEleven_of_factors x hx hfac
-    have hsqp : SquareEleven p := by
-      have he : p % 11 = (4*x) % 11 := by omega
-      have h := squareEleven_mul (Or.inr (Or.inr (Or.inl rfl)) : SquareEleven 4) hsqx
-      simpa only [SquareEleven, ← he] using h
-    have hgood (n : ℕ) (hn : 0 < n) (hd : n ∣ p*x) : SquareEleven n :=
-      squareEleven_of_factors n hn (by
-        intro q hq hqn
-        rcases hq.dvd_mul.mp (hqn.trans hd) with hqp | hqx
-        · rwa [(Nat.prime_dvd_prime_iff_eq hq hp).mp hqp]
-        · exact hfac q hq hqx)
-    obtain ⟨r,s,hr,hrs,_,hd,hsum⟩ := hsplit.mp hex
-    have hri := Int.toNat_of_nonneg hr.le
-    have hsi := Int.toNat_of_nonneg (hr.trans hrs).le
-    have hdN : r.toNat*s.toNat ∣ p*x := by
-      exact_mod_cast (show (r.toNat : ℤ)*(s.toNat : ℤ) ∣ (p : ℤ)*(x : ℤ) by
-        simpa only [hri,hsi] using hd)
-    have hsN : 11 ∣ r.toNat+s.toNat := by
-      exact_mod_cast (show (11 : ℤ) ∣ (r.toNat : ℤ)+(s.toNat : ℤ) by
-        simpa only [hri,hsi] using hsum)
-    have hg1 := hgood r.toNat (by omega) ((dvd_mul_right _ _).trans hdN)
-    have hg2 := hgood s.toNat (by omega) ((dvd_mul_left _ _).trans hdN)
-    have hz := Nat.mod_eq_zero_of_dvd hsN
-    rw [Nat.add_mod] at hz
-    unfold SquareEleven at hg1 hg2
+  by_contra hnone
+  have hfac (q : ℕ) (hq : q.Prime) (hd : q ∣ x) : SquareEleven q := by
+    have hnot : ¬ (q % 11 = 2 ∨ q % 11 = 6 ∨ q % 11 = 7 ∨ q % 11 = 8 ∨ q % 11 = 10) :=
+      fun hn => hnone ⟨q,hq,hd,hn⟩
+    have h0 : q % 11 ≠ 0 := fun hz => hnx ((Nat.dvd_of_mod_eq_zero hz).trans hd)
+    have hlt : q % 11 < 11 := Nat.mod_lt _ (by decide)
+    unfold SquareEleven
     omega
+  have hsqx := squareEleven_of_factors x hx hfac
+  have hsqp : SquareEleven p := by
+    have he : p % 11 = (4*x) % 11 := by omega
+    have h := squareEleven_mul (Or.inr (Or.inr (Or.inl rfl)) : SquareEleven 4) hsqx
+    simpa only [SquareEleven, ← he] using h
+  have hgood (n : ℕ) (hn : 0 < n) (hd : n ∣ p*x) : SquareEleven n :=
+    squareEleven_of_factors n hn (by
+      intro q hq hqn
+      rcases hq.dvd_mul.mp (hqn.trans hd) with hqp | hqx
+      · rwa [(Nat.prime_dvd_prime_iff_eq hq hp).mp hqp]
+      · exact hfac q hq hqx)
+  obtain ⟨r,s,hr,hrs,_,hd,hsum⟩ := hsplit.mp hex
+  have hri := Int.toNat_of_nonneg hr.le
+  have hsi := Int.toNat_of_nonneg (hr.trans hrs).le
+  have hdN : r.toNat*s.toNat ∣ p*x := by
+    exact_mod_cast (show (r.toNat : ℤ)*(s.toNat : ℤ) ∣ (p : ℤ)*(x : ℤ) by
+      simpa only [hri,hsi] using hd)
+  have hsN : 11 ∣ r.toNat+s.toNat := by
+    exact_mod_cast (show (11 : ℤ) ∣ (r.toNat : ℤ)+(s.toNat : ℤ) by
+      simpa only [hri,hsi] using hsum)
+  have hg1 := hgood r.toNat (by omega) ((dvd_mul_right _ _).trans hdN)
+  have hg2 := hgood s.toNat (by omega) ((dvd_mul_left _ _).trans hdN)
+  have hz := Nat.mod_eq_zero_of_dvd hsN
+  rw [Nat.add_mod] at hz
+  unfold SquareEleven at hg1 hg2
+  omega
+
+/-- Exact fixed-denominator criterion when 9 divides the third candidate.
+The five listed residues are precisely the nonsquares modulo 11. -/
+theorem fixed_first_eleven_of_nine_dvd_iff {p x : ℕ} (hp : p.Prime)
+    (hp11 : 11 < p) (hpx : p + 11 = 4*x) (hx9 : 9 ∣ x) :
+    (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) ↔
+    ∃ q : ℕ, q.Prime ∧ q ∣ x ∧
+      (q % 11 = 2 ∨ q % 11 = 6 ∨ q % 11 = 7 ∨ q % 11 = 8 ∨ q % 11 = 10) := by
+  have hsplit := eleven_split hp hp11 hpx
+  constructor
+  · exact fixed_first_eleven_requires_nonsquare_factor hp hp11 hpx
   · rintro ⟨q,hq,hqx,hres⟩
     have hx3 : 3 ∣ x := (by decide : 3 ∣ (9 : ℕ)).trans hx9
     rcases hres with h | h | h
@@ -361,5 +371,25 @@ theorem fixed_first_eleven_of_three_primitive_products {p x a b : ℕ}
   apply Nat.dvd_of_mod_eq_zero
   rcases hm with ⟨h,k⟩ | ⟨h,k⟩ | ⟨h,k⟩ | ⟨h,k⟩ <;>
     rw [Nat.add_mod, Nat.mul_mod 3 b 11, h, k]
+
+/-- Products in the first two buckets of a three-way allocation. Each
+list occurrence can be assigned to the left, to the right, or unused.
+The input can be a list of residues, and repeated entries are retained. -/
+def elevenAllocationProducts : List ℕ → List (ℕ × ℕ)
+  | [] => [(1,1)]
+  | a :: tail =>
+      let pairs := elevenAllocationProducts tail
+      pairs ++ pairs.map (fun (r,s) => (a*r,s)) ++ pairs.map (fun (r,s) => (r,a*s))
+
+/-- The three exceptional residue lists cannot yield a two-bucket sum
+that vanishes modulo 11, even if coprimality is not imposed. -/
+theorem eleven_thin_allocations_no_sum {l : List ℕ} {r s : ℕ}
+    (hl : l = [3,2,2] ∨ l = [3,6,6] ∨ l = [3,2,6])
+    (hm : (r,s) ∈ elevenAllocationProducts l) : ¬ 11 ∣ r+s := by
+  have ha : (elevenAllocationProducts l).all
+      (fun (a,b) => decide (¬ 11 ∣ a+b)) = true := by
+    rcases hl with h | h | h <;> subst l <;> decide
+  have h := List.all_eq_true.mp ha (r,s) hm
+  exact of_decide_eq_true h
 
 end ErdosStraus

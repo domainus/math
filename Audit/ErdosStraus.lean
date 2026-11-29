@@ -241,3 +241,6 @@ example : (6123 : ℕ) < 14003132 ∧ (14003132 : ℕ) < 507344244 ∧
 
 example : (242853 : ℕ) < 23968348274 ∧ (23968348274 : ℕ) < 203801872602 ∧
     (4 / (971401 : ℚ)) = 1/242853 + 1/23968348274 + 1/203801872602 := by norm_num
+
+#print axioms fixed_first_eleven_requires_nonsquare_factor
+#print axioms eleven_thin_allocations_no_sum
