@@ -282,3 +282,16 @@ and disjoint from its negative, so no divisors `r,s` can sum to zero
 modulo 15. The audit verifies the example
 `4/2689 = 1/676 + 1/139828 + 1/908882`. As with the second candidate,
 the criterion does not apply to other choices of first denominator.
+
+### A sufficient test for the third candidate first denominator
+
+For a prime `p` in one of the six residual classes modulo 840, put
+`x = (p + 11) / 4`. If `x` has a prime factor `q` congruent to
+7, 8, or 10 modulo 11, then there is an ordered completion at `x`.
+See [`Math/ThirdCandidate.lean`](../Math/ThirdCandidate.lean).
+
+The classes imply `3 | x`; as `p > 11`, the remainder `11/(p*x)`
+is reduced. For the three residues use the coprime splits
+`(1,3*q)`, `(3,q)`, and `(1,q)`, respectively. The audit includes
+one example per residue. This is sufficient, not necessary: more than
+one prime factor (or a higher power) can contribute to a completion.

@@ -3,6 +3,7 @@ import Math.ReducedRemainder
 import Math.SecondCandidate
 import Math.SplitDivisor
 import Math.FourthCandidate
+import Math.ThirdCandidate
 
 open ErdosStraus
 
@@ -199,3 +200,16 @@ example : HasExpansion 559561 := by
 example : (4 / (2689 : ℚ)) = 1/676 + 1/139828 + 1/908882 :=
   (fixed_first_iff_factorization (n := 2689) (x := 676) (y := 139828) (z := 908882)
     (by decide) (by decide) (by decide) (by decide) (by decide)).mpr (by decide)
+
+#print axioms fixed_first_eleven_of_prime_factor
+#print axioms residual840_third_candidate_of_prime_factor
+
+-- Concrete ordered completions from the three split constructions.
+example : (1305 : ℕ) < 625080 ∧ (625080 : ℕ) < 54381960 ∧
+    (4 / (5209 : ℚ)) = 1/1305 + 1/625080 + 1/54381960 := by norm_num
+
+example : (285 : ℕ) < 33870 ∧ (33870 : ℕ) < 214510 ∧
+    (4 / (1129 : ℚ)) = 1/285 + 1/33870 + 1/214510 := by norm_num
+
+example : (1713 : ℕ) < 1067196 ∧ (1067196 : ℕ) < 609368916 ∧
+    (4 / (6841 : ℚ)) = 1/1713 + 1/1067196 + 1/609368916 := by norm_num
