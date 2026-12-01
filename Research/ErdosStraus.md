@@ -363,3 +363,9 @@ product, or neither; none of the resulting pairs sums to zero modulo 11.
 It enumerates only 27 assignments per specified list, a finite Lean
 proof. Connecting these lists to every arithmetic split in the
 corresponding failure cases still requires a factorization argument.
+
+## 2026-11-30 · from divisor pairs to allocations
+
+For positive (n), if (rsmid n), write (n=rst). The prime-factor list of (n) is a permutation of the concatenated prime-factor lists of (r,s,t), preserving multiplicity. Lean now checks that the allocation enumeration is invariant up to permutation and that the three consecutive blocks can realize ((r,s)), using the factors of (t) in neither bucket.
+
+This proves that every product-divisor pair occurs in the raw enumeration. To apply the thin modulo-11 obstructions to actual denominator splits, the remaining steps are to project the enumeration to residues and justify dropping the identity factors, as well as accounting for the numerator prime. This is not a proof of the conjecture.

@@ -1,4 +1,6 @@
 import Math.SplitDivisor
+import Mathlib.Data.Nat.Factors
+import Mathlib.Data.Multiset.AddSub
 
 namespace ErdosStraus
 
@@ -391,5 +393,72 @@ theorem eleven_thin_allocations_no_sum {l : List ℕ} {r s : ℕ}
     rcases hl with h | h | h <;> subst l <;> decide
   have h := List.all_eq_true.mp ha (r,s) hm
   exact of_decide_eq_true h
+
+/-- Assigning the entire first block to the left bucket and the second
+block to the right realizes their products; the final block is unused. -/
+theorem eleven_allocation_block_products (a b c : List ℕ) :
+    (a.prod,b.prod) ∈ elevenAllocationProducts (a ++ b ++ c) := by
+  have unused (l : List ℕ) : (1,1) ∈ elevenAllocationProducts l := by
+    induction l with
+    | nil => simp [elevenAllocationProducts]
+    | cons x xs ih =>
+      simp only [elevenAllocationProducts, List.mem_append]
+      exact Or.inl (Or.inl ih)
+  have rightBlock (l : List ℕ) :
+      (1,l.prod) ∈ elevenAllocationProducts (l ++ c) := by
+    induction l with
+    | nil => simpa using unused c
+    | cons x xs ih =>
+      simp only [List.cons_append, List.prod_cons, elevenAllocationProducts, List.mem_append]
+      exact Or.inr (List.mem_map.mpr ⟨(1,xs.prod),ih,rfl⟩)
+  induction a with
+  | nil => simpa using rightBlock b
+  | cons x xs ih =>
+    simp only [List.cons_append, List.prod_cons, elevenAllocationProducts, List.mem_append]
+    exact Or.inl (Or.inr (List.mem_map.mpr ⟨(xs.prod,b.prod),ih,rfl⟩))
+
+/-- Membership in the allocation enumeration is preserved by reordering
+the factors, including repeated occurrences. -/
+theorem eleven_allocation_perm {l m : List ℕ} (h : l.Perm m) :
+    List.Perm (elevenAllocationProducts l) (elevenAllocationProducts m) := by
+  induction h with
+  | nil => rfl
+  | cons a h ih =>
+    exact (ih.append (ih.map _)).append (ih.map _)
+  | swap a b l =>
+    simp only [elevenAllocationProducts, List.map_append, List.map_map]
+    have h₁ : (fun z : ℕ × ℕ => (a * (b * z.1),z.2)) =
+        (fun z : ℕ × ℕ => (b * (a * z.1),z.2)) := by
+      funext z
+      rw [mul_left_comm a b]
+    have h₂ : (fun z : ℕ × ℕ => (z.1,a * (b * z.2))) =
+        (fun z : ℕ × ℕ => (z.1,b * (a * z.2))) := by
+      funext z
+      rw [mul_left_comm a b]
+    simp only [Function.comp_def] at *
+    rw [h₁, h₂]
+    apply Multiset.coe_eq_coe.mp
+    simp only [← Multiset.coe_add]
+    letI : Std.Associative (fun u v : Multiset (ℕ × ℕ) => u + v) := ⟨Multiset.add_assoc⟩
+    letI : Std.Commutative (fun u v : Multiset (ℕ × ℕ) => u + v) := ⟨Multiset.add_comm⟩
+    ac_rfl
+  | trans h₁ h₂ ih₁ ih₂ => exact ih₁.trans ih₂
+
+/-- Any two factors whose product divides a positive number occur as
+bucket products of its prime factors, with multiplicity. -/
+theorem eleven_allocation_of_mul_dvd {r s n : ℕ} (hn : n ≠ 0)
+    (h : r*s ∣ n) : (r,s) ∈ elevenAllocationProducts n.primeFactorsList := by
+  obtain ⟨t, ht⟩ := h
+  have hrs : r*s ≠ 0 := by intro hz; apply hn; simp [ht,hz]
+  have hr : r ≠ 0 := fun hz => hrs (by simp [hz])
+  have hs : s ≠ 0 := fun hz => hrs (by simp [hz])
+  have htn : t ≠ 0 := by intro hz; apply hn; simp [ht,hz]
+  have hp : List.Perm n.primeFactorsList (r.primeFactorsList ++ s.primeFactorsList ++ t.primeFactorsList) := by
+    rw [ht]
+    exact (Nat.perm_primeFactorsList_mul hrs htn).trans
+      ((Nat.perm_primeFactorsList_mul hr hs).append_right _)
+  apply (eleven_allocation_perm hp).mem_iff.mpr
+  simpa only [Nat.prod_primeFactorsList hr,Nat.prod_primeFactorsList hs] using
+    eleven_allocation_block_products r.primeFactorsList s.primeFactorsList t.primeFactorsList
 
 end ErdosStraus
