@@ -247,3 +247,5 @@ example : (242853 : ℕ) < 23968348274 ∧ (23968348274 : ℕ) < 203801872602 �
 #print axioms eleven_allocation_block_products
 #print axioms eleven_allocation_perm
 #print axioms eleven_allocation_of_mul_dvd
+#print axioms eleven_allocation_residue_reduce
+#print axioms eleven_thin_divisor_pair_no_sum

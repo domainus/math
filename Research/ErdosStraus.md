@@ -369,3 +369,19 @@ corresponding failure cases still requires a factorization argument.
 For positive (n), if (rsmid n), write (n=rst). The prime-factor list of (n) is a permutation of the concatenated prime-factor lists of (r,s,t), preserving multiplicity. Lean now checks that the allocation enumeration is invariant up to permutation and that the three consecutive blocks can realize ((r,s)), using the factors of (t) in neither bucket.
 
 This proves that every product-divisor pair occurs in the raw enumeration. To apply the thin modulo-11 obstructions to actual denominator splits, the remaining steps are to project the enumeration to residues and justify dropping the identity factors, as well as accounting for the numerator prime. This is not a proof of the conjecture.
+
+## 2026-12-01 · from prime factors to residues
+
+Lean checks that every allocation of a list of factors has a componentwise
+congruent allocation modulo 11 after reducing the factors and deleting
+occurrences of residue 1. The induction handles assigning the head to
+either product or leaving it unused, without discarding repeated factors
+of any other residue.
+
+Consequently, if the reduced prime-factor list of a positive integer
+is a permutation of one of the three thin lists above, no product-divisor
+pair `r*s ∣ n` has `11 ∣ r+s`. This is a statement about actual divisor
+pairs, not just the finite list computation. To apply it to the entire
+third-candidate split, one still needs to connect the numerator prime
+and account for all ways it can enter the split. We have not established
+the full third-candidate criterion or solved the conjecture.

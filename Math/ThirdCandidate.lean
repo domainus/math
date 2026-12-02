@@ -461,4 +461,70 @@ theorem eleven_allocation_of_mul_dvd {r s n : ℕ} (hn : n ≠ 0)
   simpa only [Nat.prod_primeFactorsList hr,Nat.prod_primeFactorsList hs] using
     eleven_allocation_block_products r.primeFactorsList s.primeFactorsList t.primeFactorsList
 
+/-- Reducing each factor modulo 11 and deleting occurrences of residue one
+still represents each original allocation up to componentwise congruence. -/
+theorem eleven_allocation_residue_reduce (l : List ℕ) {r s : ℕ}
+    (h : (r,s) ∈ elevenAllocationProducts l) :
+    ∃ a b, (a,b) ∈ elevenAllocationProducts ((l.map (· % 11)).filter (· != 1)) ∧
+      a % 11 = r % 11 ∧ b % 11 = s % 11 := by
+  induction l generalizing r s with
+  | nil =>
+    simp [elevenAllocationProducts] at h ⊢
+    rcases h with ⟨rfl,rfl⟩
+    exact ⟨rfl,rfl⟩
+  | cons x xs ih =>
+    let tail := (xs.map (· % 11)).filter (· != 1)
+    have ht : (x % 11 :: xs.map (· % 11)).filter (· != 1) =
+        if x % 11 = 1 then tail else x % 11 :: tail := by
+      by_cases hx : x % 11 = 1 <;> simp [hx, tail, List.filter_cons]
+    simp only [List.map_cons, ht]
+    simp only [elevenAllocationProducts, List.mem_append] at h
+    rcases h with (hm | hm) | hm
+    · obtain ⟨a,b,hab,ha,hb⟩ := ih hm
+      refine ⟨a,b,?_,ha,hb⟩
+      split
+      · exact hab
+      · simp only [elevenAllocationProducts, List.mem_append]
+        exact Or.inl (Or.inl hab)
+    · obtain ⟨⟨u,v⟩,hu,he⟩ := List.mem_map.mp hm
+      change (x*u,v) = (r,s) at he
+      cases he
+      obtain ⟨a,b,hab,ha,hb⟩ := ih hu
+      split
+      · rename_i hx
+        refine ⟨a,b,hab,?_,hb⟩
+        rw [Nat.mul_mod x u 11,hx,one_mul,Nat.mod_mod,ha]
+      · refine ⟨(x % 11)*a,b,?_,?_,hb⟩
+        · simp only [elevenAllocationProducts, List.mem_append]
+          exact Or.inl (Or.inr (List.mem_map.mpr ⟨(a,b),hab,rfl⟩))
+        · rw [Nat.mul_mod (x % 11) a 11,Nat.mod_mod,ha,← Nat.mul_mod x u 11]
+    · obtain ⟨⟨u,v⟩,hu,he⟩ := List.mem_map.mp hm
+      change (u,x*v) = (r,s) at he
+      cases he
+      obtain ⟨a,b,hab,ha,hb⟩ := ih hu
+      split
+      · rename_i hx
+        refine ⟨a,b,hab,ha,?_⟩
+        rw [Nat.mul_mod x v 11,hx,one_mul,Nat.mod_mod,hb]
+      · refine ⟨a,(x % 11)*b,?_,ha,?_⟩
+        · simp only [elevenAllocationProducts, List.mem_append]
+          exact Or.inr (List.mem_map.mpr ⟨(a,b),hab,rfl⟩)
+        · rw [Nat.mul_mod (x % 11) b 11,Nat.mod_mod,hb,← Nat.mul_mod x v 11]
+
+/-- The thin residue obstructions transfer to actual divisor pairs,
+without requiring the prime factors to be listed in a particular order. -/
+theorem eleven_thin_divisor_pair_no_sum {n r s : ℕ} {l : List ℕ}
+    (hn : n ≠ 0) (hdiv : r*s ∣ n)
+    (hp : ((n.primeFactorsList.map (· % 11)).filter (· != 1)).Perm l)
+    (hl : l = [3,2,2] ∨ l = [3,6,6] ∨ l = [3,2,6]) :
+    ¬ 11 ∣ r+s := by
+  obtain ⟨a,b,hm,ha,hb⟩ :=
+    eleven_allocation_residue_reduce n.primeFactorsList (eleven_allocation_of_mul_dvd hn hdiv)
+  have hmem := (eleven_allocation_perm hp).mem_iff.mp hm
+  intro hs
+  apply eleven_thin_allocations_no_sum hl hmem
+  apply Nat.dvd_iff_mod_eq_zero.mpr
+  rw [Nat.add_mod a b 11,ha,hb,← Nat.add_mod r s 11]
+  exact Nat.dvd_iff_mod_eq_zero.mp hs
+
 end ErdosStraus
