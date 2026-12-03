@@ -527,4 +527,58 @@ theorem eleven_thin_divisor_pair_no_sum {n r s : ℕ} {l : List ℕ}
   rw [Nat.add_mod a b 11,ha,hb,← Nat.add_mod r s 11]
   exact Nat.dvd_iff_mod_eq_zero.mp hs
 
+/-- The product of the reduced factors, omitting residue one, still
+represents the original product modulo 11. -/
+theorem eleven_filtered_prod_mod (l : List ℕ) :
+    (((l.map (· % 11)).filter (· != 1)).prod) % 11 = l.prod % 11 := by
+  induction l with
+  | nil => rfl
+  | cons x xs ih =>
+    by_cases hx : x % 11 = 1
+    · simp only [List.map_cons, List.filter_cons, hx, bne_self_eq_false,
+        Bool.false_eq_true, if_false, List.prod_cons]
+      rw [ih, Nat.mul_mod x xs.prod 11, hx, one_mul, Nat.mod_mod]
+    · have htest : (x % 11 != 1) = true := by simpa using hx
+      simp only [List.map_cons, List.filter_cons, htest, if_true, List.prod_cons]
+      rw [Nat.mul_mod (x % 11) _ 11, Nat.mod_mod, ih, ← Nat.mul_mod x xs.prod 11]
+
+/-- The mixed thin pattern of the proposed first denominator excludes
+every divisor pair of the full product p*x whose sum is divisible by 11. -/
+theorem eleven_mixed_thin_full_product_no_sum {p x r s : ℕ}
+    (hp : p.Prime) (hx : x ≠ 0) (hpx : p + 11 = 4*x)
+    (hl : ((x.primeFactorsList.map (· % 11)).filter (· != 1)).Perm [3,2,6])
+    (hd : r*s ∣ p*x) : ¬ 11 ∣ r+s := by
+  have hmod := eleven_filtered_prod_mod x.primeFactorsList
+  rw [hl.prod_eq, Nat.prod_primeFactorsList hx] at hmod
+  have hxmod : x % 11 = 3 := hmod.symm
+  have hpmod := congrArg (fun k : ℕ => k % 11) hpx
+  change (p + 11) % 11 = (4*x) % 11 at hpmod
+  rw [Nat.add_mod_right, Nat.mul_mod 4 x 11, hxmod] at hpmod
+  have hpone : p % 11 = 1 := hpmod
+  have hm := Nat.perm_primeFactorsList_mul hp.ne_zero hx
+  rw [Nat.primeFactorsList_prime hp, List.singleton_append] at hm
+  have hf := (hm.map (· % 11)).filter (· != 1)
+  simp [hpone, List.filter_cons] at hf
+  exact eleven_thin_divisor_pair_no_sum (mul_ne_zero hp.ne_zero hx) hd
+    (hf.trans hl) (Or.inr (Or.inr rfl))
+
+/-- For the mixed thin pattern, choosing x first cannot give an
+ordered completion. This places no restriction on other first denominators. -/
+theorem fixed_first_eleven_mixed_thin_no_completion {p x : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x)
+    (hl : ((x.primeFactorsList.map (· % 11)).filter (· != 1)).Perm [3,2,6]) :
+    ¬ (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) := by
+  intro h
+  obtain ⟨r,s,hr,hrs,_,hd,hs⟩ := (eleven_split hp hp11 hpx).mp h
+  have hr' : (r.toNat : ℤ) = r := Int.toNat_of_nonneg (by omega)
+  have hs' : (s.toNat : ℤ) = s := Int.toNat_of_nonneg (by omega)
+  have hd' : r.toNat * s.toNat ∣ p*x := by
+    exact_mod_cast (show (r.toNat : ℤ) * (s.toNat : ℤ) ∣ (p : ℤ)*(x : ℤ) by
+      simpa only [hr',hs'] using hd)
+  have hsum : 11 ∣ r.toNat + s.toNat := by
+    exact_mod_cast (show (11 : ℤ) ∣ (r.toNat : ℤ) + (s.toNat : ℤ) by
+      simpa only [hr',hs'] using hs)
+  exact eleven_mixed_thin_full_product_no_sum hp (by omega) hpx hl hd' hsum
+
 end ErdosStraus

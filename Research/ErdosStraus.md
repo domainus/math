@@ -385,3 +385,19 @@ pairs, not just the finite list computation. To apply it to the entire
 third-candidate split, one still needs to connect the numerator prime
 and account for all ways it can enter the split. We have not established
 the full third-candidate criterion or solved the conjecture.
+
+## 2026-12-02 · one mixed pattern obstructs the full split
+
+If the prime factors of `x`, reduced modulo 11 with residue-1
+occurrences omitted, form the multiset `[3,2,6]`, then their product
+is 3 modulo 11. From `p + 11 = 4*x`, the numerator prime `p` is
+1 modulo 11 and adds no new nonidentity entry to the factor list for
+`p*x`. The preceding obstruction therefore applies to the full
+product: no pair `r,s` has both `r*s ∣ p*x` and `11 ∣ r+s`.
+For prime `p > 11`, the coprime split equivalence now rules out any
+ordered completion starting at `x` for this pattern.
+
+For example, the audit checks `p = 397` and `x = 102 = 3*2*17`. This rules out one choice of first denominator,
+not other choices for that prime. In the other two thin patterns,
+`p` contributes a nonidentity residue; their full split remains to
+be classified. The conjecture remains open.

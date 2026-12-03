@@ -249,3 +249,25 @@ example : (242853 : ℕ) < 23968348274 ∧ (23968348274 : ℕ) < 203801872602 �
 #print axioms eleven_allocation_of_mul_dvd
 #print axioms eleven_allocation_residue_reduce
 #print axioms eleven_thin_divisor_pair_no_sum
+
+#print axioms ErdosStraus.eleven_filtered_prod_mod
+#print axioms ErdosStraus.eleven_mixed_thin_full_product_no_sum
+#print axioms ErdosStraus.fixed_first_eleven_mixed_thin_no_completion
+
+set_option maxRecDepth 4096 in
+/-- The first denominator 102 cannot be completed for p = 397. -/
+example : ¬ (∃ y z : ℕ, 102 < y ∧ y < z ∧
+    4 / (397 : ℚ) = 1 / (102 : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) := by
+  apply ErdosStraus.fixed_first_eleven_mixed_thin_no_completion
+  · decide
+  · decide
+  · decide
+  · have h1 := Nat.perm_primeFactorsList_mul (a := 3) (b := 2*17)
+        (by decide) (by decide)
+    have h2 := Nat.perm_primeFactorsList_mul (a := 2) (b := 17)
+        (by decide) (by decide)
+    have h := h1.trans ((List.Perm.refl _).append h2)
+    rw [Nat.primeFactorsList_prime (by decide : Nat.Prime 3),
+        Nat.primeFactorsList_prime (by decide : Nat.Prime 2),
+        Nat.primeFactorsList_prime (by decide : Nat.Prime 17)] at h
+    exact (h.map (· % 11)).filter (· != 1)
