@@ -271,3 +271,14 @@ example : ¬ (∃ y z : ℕ, 102 < y ∧ y < z ∧
         Nat.primeFactorsList_prime (by decide : Nat.Prime 2),
         Nat.primeFactorsList_prime (by decide : Nat.Prime 17)] at h
     exact (h.map (· % 11)).filter (· != 1)
+
+#print axioms ErdosStraus.fixed_first_eleven_homogeneous_thin_completion
+#print axioms ErdosStraus.fixed_first_eleven_thin_completion_iff
+
+/-- Concrete witness from the filtered-pattern split for p = 37. -/
+example : (12 : ℕ) < 42 ∧ (42 : ℕ) < 1036 ∧
+    4 / (37 : ℚ) = 1/12 + 1/42 + 1/1036 := by norm_num
+
+/-- Concrete witness from the filtered-pattern split for p = 3457. -/
+example : (867 : ℕ) < 272476 ∧ (272476 : ℕ) < 48039426132 ∧
+    4 / (3457 : ℚ) = 1/867 + 1/272476 + 1/48039426132 := by norm_num

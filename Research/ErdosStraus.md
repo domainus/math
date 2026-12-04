@@ -401,3 +401,20 @@ For example, the audit checks `p = 397` and `x = 102 = 3*2*17`. This rules out o
 not other choices for that prime. In the other two thin patterns,
 `p` contributes a nonidentity residue; their full split remains to
 be classified. The conjecture remains open.
+
+## 2026-12-03 · classification within the three thin patterns
+
+For prime `p > 11` and `p + 11 = 4*x`, Lean now classifies the
+third candidate on the three filtered lists `[3,2,2]`, `[3,6,6]`,
+and `[3,2,6]` (up to permutation). The first two admit an ordered
+completion; the mixed pattern does not.
+
+For the first two lists choose actual prime divisors `a,q` of `x`
+with residues `3,2` or `3,6`, respectively. These primes are distinct
+and their product divides `x`. With repeated residue 2, `x ≡ 1` and
+`p ≡ 4` modulo 11; `(p*q,a)` is a coprime split of a divisor of
+`p*x` with residues `(8,3)`. With repeated residue 6, `x ≡ 9` and
+`p ≡ 3`; `(1,p*a*q)` works, with residues `(1,10)`.
+The audit includes examples for both success cases and the previously
+checked mixed failure. This classification does not cover arbitrary
+filtered lists, rule out other first denominators, or solve the conjecture.

@@ -581,4 +581,84 @@ theorem fixed_first_eleven_mixed_thin_no_completion {p x : ℕ}
       simpa only [hr',hs'] using hs)
   exact eleven_mixed_thin_full_product_no_sum hp (by omega) hpx hl hd' hsum
 
+/-- Each residue in the filtered list comes from an actual prime divisor. -/
+private theorem eleven_prime_of_filtered_mem {x k : ℕ}
+    (h : k ∈ (x.primeFactorsList.map (· % 11)).filter (· != 1)) :
+    ∃ a : ℕ, a.Prime ∧ a ∣ x ∧ a % 11 = k := by
+  obtain ⟨a, ha, hak⟩ := List.mem_map.mp (List.mem_filter.mp h).1
+  exact ⟨a, Nat.prime_of_mem_primeFactorsList ha,
+    Nat.dvd_of_mem_primeFactorsList ha, hak⟩
+
+/-- The two homogeneous thin patterns admit a completion when
+`x = (p+11)/4`. The case with repeated residue 2 uses the split
+`(p*q,a)`; the case with repeated residue 6 uses `(1,p*a*q)`. -/
+theorem fixed_first_eleven_homogeneous_thin_completion {p x : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x)
+    (hl : ((x.primeFactorsList.map (· % 11)).filter (· != 1)).Perm [3,2,2] ∨
+      ((x.primeFactorsList.map (· % 11)).filter (· != 1)).Perm [3,6,6]) :
+    ∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+  have hx : x ≠ 0 := by omega
+  have hxp : x < p := by omega
+  have t := eleven_filtered_prod_mod x.primeFactorsList
+  have t' := congrArg (fun k : ℕ => k % 11) hpx
+  change (p + 11) % 11 = (4*x) % 11 at t'
+  have hthree : 3 ∈ (x.primeFactorsList.map (· % 11)).filter (· != 1) := by
+    rcases hl with h | h <;> exact h.mem_iff.mpr (by decide)
+  obtain ⟨a, ha, hax, har⟩ := eleven_prime_of_filtered_mem hthree
+  rcases hl with h | h
+  · obtain ⟨q,hq,hqx,hqr⟩ := eleven_prime_of_filtered_mem (h.mem_iff.mpr (by decide : 2 ∈ [3,2,2]))
+    have hmod : x % 11 = 1 := by
+      rw [h.prod_eq, Nat.prod_primeFactorsList hx] at t
+      exact t.symm
+    rw [Nat.add_mod_right, Nat.mul_mod 4 x 11, hmod] at t'
+    have hpmod : p % 11 = 4 := t'
+    have caq : Nat.Coprime a q := (Nat.coprime_primes ha hq).mpr (by
+      intro e
+      subst q
+      omega)
+    have cap : Nat.Coprime a p := (Nat.coprime_primes ha hp).mpr
+      (ne_of_lt ((Nat.le_of_dvd (Nat.pos_of_ne_zero hx) hax).trans_lt hxp))
+    obtain ⟨m,hm⟩ := caq.mul_dvd_of_dvd_of_dvd hax hqx
+    apply eleven_of_unordered_split (r := p*q) (s := a) hp hp11 hpx
+      (Nat.mul_pos hp.pos hq.pos) ha.pos
+      ((Nat.coprime_mul_iff_right.mpr ⟨cap,caq⟩).symm) ⟨m, by rw [hm]; ring⟩
+    apply Nat.dvd_of_mod_eq_zero
+    rw [Nat.add_mod, Nat.mul_mod p q 11, hpmod, hqr, har]
+  · obtain ⟨q,hq,hqx,hqr⟩ := eleven_prime_of_filtered_mem (h.mem_iff.mpr (by decide : 6 ∈ [3,6,6]))
+    have hmod : x % 11 = 9 := by
+      rw [h.prod_eq, Nat.prod_primeFactorsList hx] at t
+      exact t.symm
+    rw [Nat.add_mod_right, Nat.mul_mod 4 x 11, hmod] at t'
+    have hpmod : p % 11 = 3 := t'
+    have caq : Nat.Coprime a q := (Nat.coprime_primes ha hq).mpr (by
+      intro e
+      subst q
+      omega)
+    obtain ⟨m,hm⟩ := caq.mul_dvd_of_dvd_of_dvd hax hqx
+    apply eleven_of_unordered_split (r := 1) (s := p*a*q) hp hp11 hpx
+      (by decide) (Nat.mul_pos (Nat.mul_pos hp.pos ha.pos) hq.pos)
+      (Nat.coprime_one_left _) ⟨m, by rw [hm]; ring⟩
+    apply Nat.dvd_of_mod_eq_zero
+    rw [Nat.add_mod, Nat.mul_mod (p*a) q 11, Nat.mul_mod p a 11, hpmod, har, hqr]
+
+/-- On these three thin patterns, the third candidate fails exactly when
+the two primitive residues are mixed rather than equal. -/
+theorem fixed_first_eleven_thin_completion_iff {p x : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x)
+    (hl : ((x.primeFactorsList.map (· % 11)).filter (· != 1)).Perm [3,2,2] ∨
+      ((x.primeFactorsList.map (· % 11)).filter (· != 1)).Perm [3,6,6] ∨
+      ((x.primeFactorsList.map (· % 11)).filter (· != 1)).Perm [3,2,6]) :
+    (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) ↔
+      ¬ ((x.primeFactorsList.map (· % 11)).filter (· != 1)).Perm [3,2,6] := by
+  constructor
+  · intro h hm
+    exact fixed_first_eleven_mixed_thin_no_completion hp hp11 hpx hm h
+  · intro hm
+    rcases hl with h | h | h
+    · exact fixed_first_eleven_homogeneous_thin_completion hp hp11 hpx (Or.inl h)
+    · exact fixed_first_eleven_homogeneous_thin_completion hp hp11 hpx (Or.inr h)
+    · exact (hm h).elim
+
 end ErdosStraus
