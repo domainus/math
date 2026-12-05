@@ -418,3 +418,18 @@ and their product divides `x`. With repeated residue 2, `x ≡ 1` and
 The audit includes examples for both success cases and the previously
 checked mixed failure. This classification does not cover arbitrary
 filtered lists, rule out other first denominators, or solve the conjecture.
+
+## 2026-12-04 · two shorter lists rule out the third candidate
+
+For prime `p > 11` and `p + 11 = 4*x`, Lean now rules out an ordered
+completion starting at `x` when the prime factor residues of `x` modulo
+11, with 1 omitted, form `[3,2]` or `[3,6]` up to permutation.
+The two products give `x ≡ 6` or `x ≡ 7` modulo 11, hence
+`p ≡ 2` or `p ≡ 6`. The filtered lists for the full product `p*x`
+are therefore `[3,2,2]` and `[3,6,6]`, respectively. The existing
+divisor-pair obstruction applies to the full product in each case:
+no product-divisor pair has sum divisible by 11.
+
+The audit checks `(p,x) = (13,6)` and `(193,51)`. This concerns only
+the choice `x = (p+11)/4`; it does not rule out other first denominators
+or solve the conjecture.

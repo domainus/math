@@ -661,4 +661,57 @@ theorem fixed_first_eleven_thin_completion_iff {p x : ℕ}
     · exact fixed_first_eleven_homogeneous_thin_completion hp hp11 hpx (Or.inr h)
     · exact (hm h).elim
 
+/-- If the proposed first denominator has only the nonunit residues
+`[3,2]` or `[3,6]` modulo 11, the additional prime factor `p` supplies
+a second copy of 2 or 6, respectively. Neither full product admits
+a divisor pair with sum divisible by 11. -/
+theorem eleven_short_thin_full_product_no_sum {p x r s : ℕ}
+    (hp : p.Prime) (hx : x ≠ 0) (hpx : p + 11 = 4*x)
+    (hl : ((x.primeFactorsList.map (· % 11)).filter (· != 1)).Perm [3,2] ∨
+      ((x.primeFactorsList.map (· % 11)).filter (· != 1)).Perm [3,6])
+    (hd : r*s ∣ p*x) : ¬ 11 ∣ r+s := by
+  have hmod := eleven_filtered_prod_mod x.primeFactorsList
+  have hpmod := congrArg (fun k : ℕ => k % 11) hpx
+  change (p + 11) % 11 = (4*x) % 11 at hpmod
+  have hm := Nat.perm_primeFactorsList_mul hp.ne_zero hx
+  rw [Nat.primeFactorsList_prime hp, List.singleton_append] at hm
+  have hf := (hm.map (· % 11)).filter (· != 1)
+  rcases hl with hl | hl
+  · rw [hl.prod_eq, Nat.prod_primeFactorsList hx] at hmod
+    have hxmod : x % 11 = 6 := hmod.symm
+    rw [Nat.add_mod_right, Nat.mul_mod 4 x 11, hxmod] at hpmod
+    have hpmod' : p % 11 = 2 := hpmod
+    simp [hpmod', List.filter_cons] at hf
+    have hswap : ([2,3,2] : List ℕ).Perm [3,2,2] := List.Perm.swap 3 2 [2]
+    exact eleven_thin_divisor_pair_no_sum (mul_ne_zero hp.ne_zero hx) hd
+      ((hf.trans (hl.cons 2)).trans hswap) (Or.inl rfl)
+  · rw [hl.prod_eq, Nat.prod_primeFactorsList hx] at hmod
+    have hxmod : x % 11 = 7 := hmod.symm
+    rw [Nat.add_mod_right, Nat.mul_mod 4 x 11, hxmod] at hpmod
+    have hpmod' : p % 11 = 6 := hpmod
+    simp [hpmod', List.filter_cons] at hf
+    have hswap : ([6,3,6] : List ℕ).Perm [3,6,6] := List.Perm.swap 3 6 [6]
+    exact eleven_thin_divisor_pair_no_sum (mul_ne_zero hp.ne_zero hx) hd
+      ((hf.trans (hl.cons 6)).trans hswap) (Or.inr (Or.inl rfl))
+
+/-- The two short thin patterns rule out the fixed first choice
+`x = (p+11)/4`, but do not rule out other first denominators. -/
+theorem fixed_first_eleven_short_thin_no_completion {p x : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x)
+    (hl : ((x.primeFactorsList.map (· % 11)).filter (· != 1)).Perm [3,2] ∨
+      ((x.primeFactorsList.map (· % 11)).filter (· != 1)).Perm [3,6]) :
+    ¬ (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) := by
+  intro h
+  obtain ⟨r,s,hr,hrs,_,hd,hs⟩ := (eleven_split hp hp11 hpx).mp h
+  have hr' : (r.toNat : ℤ) = r := Int.toNat_of_nonneg (by omega)
+  have hs' : (s.toNat : ℤ) = s := Int.toNat_of_nonneg (by omega)
+  have hd' : r.toNat * s.toNat ∣ p*x := by
+    exact_mod_cast (show (r.toNat : ℤ) * (s.toNat : ℤ) ∣ (p : ℤ)*(x : ℤ) by
+      simpa only [hr',hs'] using hd)
+  have hsum : 11 ∣ r.toNat + s.toNat := by
+    exact_mod_cast (show (11 : ℤ) ∣ (r.toNat : ℤ) + (s.toNat : ℤ) by
+      simpa only [hr',hs'] using hs)
+  exact eleven_short_thin_full_product_no_sum hp (by omega) hpx hl hd' hsum
+
 end ErdosStraus

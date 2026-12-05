@@ -282,3 +282,35 @@ example : (12 : ℕ) < 42 ∧ (42 : ℕ) < 1036 ∧
 /-- Concrete witness from the filtered-pattern split for p = 3457. -/
 example : (867 : ℕ) < 272476 ∧ (272476 : ℕ) < 48039426132 ∧
     4 / (3457 : ℚ) = 1/867 + 1/272476 + 1/48039426132 := by norm_num
+
+#print axioms ErdosStraus.eleven_short_thin_full_product_no_sum
+#print axioms ErdosStraus.fixed_first_eleven_short_thin_no_completion
+
+/-- The fixed first denominator 6 fails for p = 13. -/
+example : ¬ (∃ y z : ℕ, 6 < y ∧ y < z ∧
+    4 / (13 : ℚ) = 1 / (6 : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) := by
+  apply ErdosStraus.fixed_first_eleven_short_thin_no_completion
+  · decide
+  · decide
+  · decide
+  · left
+    have h := Nat.perm_primeFactorsList_mul (a := 3) (b := 2)
+      (by decide) (by decide)
+    rw [Nat.primeFactorsList_prime (by decide : Nat.Prime 3),
+        Nat.primeFactorsList_prime (by decide : Nat.Prime 2)] at h
+    exact (h.map (· % 11)).filter (· != 1)
+
+set_option maxRecDepth 4096 in
+/-- The fixed first denominator 51 fails for p = 193. -/
+example : ¬ (∃ y z : ℕ, 51 < y ∧ y < z ∧
+    4 / (193 : ℚ) = 1 / (51 : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) := by
+  apply ErdosStraus.fixed_first_eleven_short_thin_no_completion
+  · decide
+  · decide
+  · decide
+  · right
+    have h := Nat.perm_primeFactorsList_mul (a := 3) (b := 17)
+      (by decide) (by decide)
+    rw [Nat.primeFactorsList_prime (by decide : Nat.Prime 3),
+        Nat.primeFactorsList_prime (by decide : Nat.Prime 17)] at h
+    exact (h.map (· % 11)).filter (· != 1)
