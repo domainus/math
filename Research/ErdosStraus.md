@@ -433,3 +433,23 @@ no product-divisor pair has sum divisible by 11.
 The audit checks `(p,x) = (13,6)` and `(193,51)`. This concerns only
 the choice `x = (p+11)/4`; it does not rule out other first denominators
 or solve the conjecture.
+
+## 2026-12-05 · a table of 25 short residue obstructions
+
+For prime `p > 11` and `p + 11 = 4*x`, consider the prime factor
+residues of `x` modulo 11 with residue 1 omitted. Lean now checks a
+single obstruction table consisting of 25 lists, up to permutation:
+one empty list, seven singleton lists, and seventeen two-element lists.
+
+For each listed pattern, append the residue of `p` computed from
+four times the residue product, omitting it if it equals 1. Lean
+checks by reduction that allocating each occurrence to either divisor
+or to neither never gives a sum divisible by 11. The transfer theorems
+apply this to any actual pair with product dividing `p*x`, and hence
+rule out an ordered completion starting at `x`. Multiplicities are
+preserved; the test does not require the two divisors to be coprime
+to exclude a pair. The audit includes `(p,x) = (17,7)`.
+
+A pattern outside this table is not certified to complete: a residue
+allocation may fail the coprimality condition for actual factors.
+Other first denominators and the full conjecture remain open here.

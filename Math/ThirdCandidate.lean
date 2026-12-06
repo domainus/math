@@ -714,4 +714,82 @@ theorem fixed_first_eleven_short_thin_no_completion {p x : ℕ}
       simpa only [hr',hs'] using hs)
   exact eleven_short_thin_full_product_no_sum hp (by omega) hpx hl hd' hsum
 
+/-- The sorted short residue patterns for which no allocation can have
+sum divisible by 11 after adding the residue of (p = 4x-11). -/
+def elevenShortObstructions : List (List ℕ) :=
+  [[], [2], [3], [4], [5], [6], [7], [9],
+   [2,3], [2,6], [2,7], [3,3], [3,4], [3,5], [3,6], [3,9],
+   [4,4], [4,5], [4,9], [5,5], [5,7], [5,9], [6,6], [7,7], [9,9]]
+
+/-- Check the finite obstruction list by kernel reduction. An occurrence
+is assigned to the left divisor, right divisor, or neither. -/
+theorem eleven_short_obstructions_table :
+    ∀ l ∈ elevenShortObstructions,
+      ∀ q ∈ elevenAllocationProducts
+        ((if (4*l.prod) % 11 = 1 then [] else [(4*l.prod) % 11]) ++ l),
+        (q.1 + q.2) % 11 ≠ 0 := by
+  intro l hl q hq
+  have ht : elevenShortObstructions.all (fun v =>
+    (elevenAllocationProducts
+      ((if (4*v.prod) % 11 = 1 then [] else [(4*v.prod) % 11]) ++ v)).all
+        (fun z => decide ((z.1 + z.2) % 11 ≠ 0))) = true := by decide
+  exact of_decide_eq_true (List.all_eq_true.mp (List.all_eq_true.mp ht l hl) q hq)
+
+/-- Transfer the short table to actual divisors, independently of prime
+factor order and allowing repeated factors. -/
+theorem eleven_short_divisor_pair_no_sum {p x r s : ℕ} {l : List ℕ}
+    (hp : p.Prime) (hx : x ≠ 0) (hpx : p + 11 = 4*x)
+    (hl : ((x.primeFactorsList.map (· % 11)).filter (· != 1)).Perm l)
+    (ht : l ∈ elevenShortObstructions) (hd : r*s ∣ p*x) :
+    ¬ 11 ∣ r+s := by
+  have hxmod := eleven_filtered_prod_mod x.primeFactorsList
+  rw [hl.prod_eq, Nat.prod_primeFactorsList hx] at hxmod
+  have hpmod := congrArg (fun k : ℕ => k % 11) hpx
+  change (p + 11) % 11 = (4*x) % 11 at hpmod
+  rw [Nat.add_mod_right, Nat.mul_mod 4 x 11, ← hxmod, ← Nat.mul_mod 4 l.prod 11] at hpmod
+  have hm := Nat.perm_primeFactorsList_mul hp.ne_zero hx
+  rw [Nat.primeFactorsList_prime hp, List.singleton_append] at hm
+  have hf := (hm.map (· % 11)).filter (· != 1)
+  have hlist : (((p*x).primeFactorsList.map (· % 11)).filter (· != 1)).Perm
+      ((if (4*l.prod) % 11 = 1 then [] else [(4*l.prod) % 11]) ++ l) := by
+    by_cases h : p % 11 = 1
+    · have h' : (4*l.prod) % 11 = 1 := hpmod.symm.trans h
+      have hf' : (((p*x).primeFactorsList.map (· % 11)).filter (· != 1)).Perm
+          ((x.primeFactorsList.map (· % 11)).filter (· != 1)) := by
+        simpa [List.filter_cons, h] using hf
+      simpa [h'] using hf'.trans hl
+    · have h' : (4*l.prod) % 11 ≠ 1 := fun hh => h (hpmod.trans hh)
+      have hf' : (((p*x).primeFactorsList.map (· % 11)).filter (· != 1)).Perm
+          (p % 11 :: (x.primeFactorsList.map (· % 11)).filter (· != 1)) := by
+        simpa [List.filter_cons, h] using hf
+      simpa [← hpmod, h] using hf'.trans (hl.cons (p % 11))
+  obtain ⟨a,b,ha,har,hbs⟩ := eleven_allocation_residue_reduce _
+    (eleven_allocation_of_mul_dvd (mul_ne_zero hp.ne_zero hx) hd)
+  have ht' := eleven_short_obstructions_table l ht (a,b)
+    ((eleven_allocation_perm hlist).mem_iff.mp ha)
+  intro hs
+  apply ht'
+  change (a+b) % 11 = 0
+  rw [Nat.add_mod a b 11, har, hbs, ← Nat.add_mod r s 11]
+  exact Nat.dvd_iff_mod_eq_zero.mp hs
+
+/-- The obstruction table rules out one fixed first denominator only. -/
+theorem fixed_first_eleven_short_no_completion {p x : ℕ} {l : List ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x)
+    (hl : ((x.primeFactorsList.map (· % 11)).filter (· != 1)).Perm l)
+    (ht : l ∈ elevenShortObstructions) :
+    ¬ (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) := by
+  intro h
+  obtain ⟨r,s,hr,hrs,_,hd,hs⟩ := (eleven_split hp hp11 hpx).mp h
+  have hr' : (r.toNat : ℤ) = r := Int.toNat_of_nonneg (by omega)
+  have hs' : (s.toNat : ℤ) = s := Int.toNat_of_nonneg (by omega)
+  have hd' : r.toNat * s.toNat ∣ p*x := by
+    exact_mod_cast (show (r.toNat : ℤ) * (s.toNat : ℤ) ∣ (p : ℤ)*(x : ℤ) by
+      simpa only [hr',hs'] using hd)
+  have hsum : 11 ∣ r.toNat + s.toNat := by
+    exact_mod_cast (show (11 : ℤ) ∣ (r.toNat : ℤ) + (s.toNat : ℤ) by
+      simpa only [hr',hs'] using hs)
+  exact eleven_short_divisor_pair_no_sum hp (by omega) hpx hl ht hd' hsum
+
 end ErdosStraus

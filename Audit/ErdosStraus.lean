@@ -314,3 +314,18 @@ example : ¬ (∃ y z : ℕ, 51 < y ∧ y < z ∧
     rw [Nat.primeFactorsList_prime (by decide : Nat.Prime 3),
         Nat.primeFactorsList_prime (by decide : Nat.Prime 17)] at h
     exact (h.map (· % 11)).filter (· != 1)
+
+#print axioms ErdosStraus.eleven_short_obstructions_table
+#print axioms ErdosStraus.eleven_short_divisor_pair_no_sum
+#print axioms ErdosStraus.fixed_first_eleven_short_no_completion
+
+/-- The fixed first denominator 7 fails for p = 17. -/
+example : ¬ (∃ y z : ℕ, 7 < y ∧ y < z ∧
+    4 / (17 : ℚ) = 1 / (7 : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) := by
+  apply ErdosStraus.fixed_first_eleven_short_no_completion (l := [7])
+  · decide
+  · decide
+  · decide
+  · rw [Nat.primeFactorsList_prime (by decide : Nat.Prime 7)]
+    decide
+  · decide
