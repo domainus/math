@@ -338,3 +338,15 @@ example : ∃ y z : ℕ, 16 < y ∧ y < z ∧
     4 / (53 : ℚ) = 1 / 16 + 1 / (y : ℚ) + 1 / (z : ℚ) :=
   ErdosStraus.fixed_first_eleven_of_divisor_pair (r := 4) (s := 106)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+
+#print axioms ErdosStraus.fixed_first_eleven_of_reserved_three_triple
+#print axioms ErdosStraus.fixed_first_eleven_of_quotient_factor_triple
+#print axioms ErdosStraus.fixed_first_eleven_of_quotient_residue_triple
+
+-- For p = 613, the quotient 52 = 2·2·13 supplies all three residues.
+set_option maxRecDepth 2048 in
+example : ∃ y z : ℕ, 156 < y ∧ y < z ∧
+    4 / (613 : ℚ) = 1 / (156 : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+  exact ErdosStraus.fixed_first_eleven_of_reserved_three_triple (u := 2) (v := 2) (w := 13)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (Or.inl rfl)

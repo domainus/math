@@ -468,3 +468,20 @@ split theorem then applies. The audit tests the non-coprime witness
 This simplifies lifting signed prime-factor allocations to actual
 witnesses. The constructive residue tables and the five-factor
 argument are not formalized here. The conjecture remains open.
+
+## 2026-12-07 · three quotient-factor occurrences
+
+Let `p > 11` be prime, `p + 11 = 4*x`, and `3 | x`. If three prime-factor
+occurrences of `x/3` all have residues in `{2,6}` modulo 11, they give a
+completion at `x`. Label them `u,v,w` in residue order. For `(2,2,2)`,
+`(2,2,6)`, `(2,6,6)`, and `(6,6,6)`, respectively, use divisor pairs
+`(u*v*w,3)`, `(u*v,3*w)`, `(u,3*v*w)`, and `(1,3*u*v*w)`.
+Their product divides `x` and each pair sums to zero modulo 11. The
+divisor-pair theorem handles any common factor.
+
+Lean checks the four pairs, transfers product divisibility from a selected
+subpermutation of factors, and lifts a residue subpermutation to actual
+factor occurrences without losing multiplicities. The audit includes
+`p = 613`, `x = 156`, and the quotient factors `2,2,13`. This is a
+sufficient condition for one first denominator, not a classification of
+the remaining cases or a proof of the conjecture.

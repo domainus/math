@@ -1,6 +1,7 @@
 import Math.SplitDivisor
 import Mathlib.Data.Nat.Factors
 import Mathlib.Data.Multiset.AddSub
+import Mathlib.Data.List.Perm.Subperm
 
 namespace ErdosStraus
 
@@ -844,5 +845,90 @@ theorem fixed_first_eleven_divisor_pair_iff {p x : ℕ} (hp : p.Prime)
         by simpa only [er,es] using hs)
   · rintro ⟨r,s,hr,hs,hd,hm⟩
     exact fixed_first_eleven_of_divisor_pair hp hp11 hpx hr hs hd hm
+
+/-- Three selected factor occurrences of residues 2 or 6, in order by residue,
+give a completion when their product divides the quotient by a reserved 3. -/
+theorem fixed_first_eleven_of_reserved_three_triple {p x u v w : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x)
+    (hu : 0 < u) (hv : 0 < v) (hw : 0 < w)
+    (hd : 3*(u*v*w) ∣ x)
+    (hres : (u%11,v%11,w%11) = (2,2,2) ∨ (u%11,v%11,w%11) = (2,2,6) ∨
+      (u%11,v%11,w%11) = (2,6,6) ∨ (u%11,v%11,w%11) = (6,6,6)) :
+    ∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+  have close {r s : ℕ} (hr : 0 < r) (hs : 0 < s)
+      (he : r*s = 3*(u*v*w)) (hz : (r+s)%11 = 0) :
+      ∃ y z : ℕ, x < y ∧ y < z ∧
+        4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+    apply fixed_first_eleven_of_divisor_pair hp hp11 hpx hr hs _ (Nat.dvd_of_mod_eq_zero hz)
+    rw [he]
+    exact hd.trans (Nat.dvd_mul_left x p)
+  have mm {a b c d : ℕ} (ha : a%11 = c%11) (hb : b%11 = d%11) :
+      (a*b)%11 = (c*d)%11 := by
+    rw [Nat.mul_mod a b 11, Nat.mul_mod c d 11, ha, hb]
+  have ma {a b c d : ℕ} (ha : a%11 = c%11) (hb : b%11 = d%11) :
+      (a+b)%11 = (c+d)%11 := by
+    rw [Nat.add_mod a b 11, Nat.add_mod c d 11, ha, hb]
+  rcases hres with h | h | h | h
+  all_goals
+    simp only [Prod.mk.injEq] at h
+    obtain ⟨eu,ev,ew⟩ := h
+  · apply close (r := u*v*w) (s := 3) (by positivity) (by decide) (by ac_rfl)
+    exact (ma (mm (mm (c := 2) (d := 2) eu ev) (d := 2) ew) (d := 3) rfl).trans (by decide)
+  · apply close (r := u*v) (s := 3*w) (by positivity) (by positivity) (by ac_rfl)
+    exact (ma (mm (c := 2) (d := 2) eu ev) (mm (c := 3) (d := 6) rfl ew)).trans (by decide)
+  · apply close (r := u) (s := 3*v*w) hu (by positivity) (by ac_rfl)
+    exact (ma (c := 2) eu (mm (mm (c := 3) (d := 6) rfl ev) (d := 6) ew)).trans (by decide)
+  · apply close (r := 1) (s := 3*u*v*w) (by decide) (by positivity) (by ac_rfl)
+    exact (ma (c := 1) rfl (mm (mm (mm (c := 3) (d := 6) rfl eu) (d := 6) ev) (d := 6) ew)).trans (by decide)
+
+/-- Selecting a subpermutation, rather than membership of three values,
+preserves prime multiplicities when passing to a divisor of the quotient. -/
+theorem fixed_first_eleven_of_quotient_factor_triple {p x u v w : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x)
+    (h3 : 3 ∣ x) (hsub : List.Subperm [u,v,w] (x/3).primeFactorsList)
+    (hres : (u%11,v%11,w%11) = (2,2,2) ∨ (u%11,v%11,w%11) = (2,2,6) ∨
+      (u%11,v%11,w%11) = (2,6,6) ∨ (u%11,v%11,w%11) = (6,6,6)) :
+    ∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+  obtain ⟨l,hperm,hlist⟩ := List.subperm_iff.mp hsub
+  have hmem (a : ℕ) (ha : a ∈ [u,v,w]) : 0 < a :=
+    (Nat.prime_of_mem_primeFactorsList (hperm.mem_iff.mp (hlist.subset ha))).pos
+  have hq : x/3 ≠ 0 := by omega
+  have hd := hlist.prod_dvd_prod
+  rw [hperm.prod_eq, Nat.prod_primeFactorsList hq] at hd
+  have hd' : u*v*w ∣ x/3 := by simpa [mul_assoc] using hd
+  have hmul := Nat.mul_dvd_mul_left 3 hd'
+  rw [Nat.mul_comm 3 (x/3), Nat.div_mul_cancel h3] at hmul
+  exact fixed_first_eleven_of_reserved_three_triple hp hp11 hpx
+    (hmem _ (by simp)) (hmem _ (by simp)) (hmem _ (by simp)) hmul hres
+
+private theorem eleven_lift_residue_subperm {a b : List ℕ}
+    (h : List.Subperm a (b.map (· % 11))) :
+    ∃ l : List ℕ, List.Subperm l b ∧ a = l.map (· % 11) := by
+  obtain ⟨r, hperm, hsub⟩ := h
+  obtain ⟨l, hl, hr⟩ := List.sublist_map_iff.mp hsub
+  have h' : a.Perm (l.map (· % 11)) := hr ▸ hperm.symm
+  have comp := congrFun (congrFun (List.eq_map_comp_perm (fun k : ℕ => k % 11)).symm a) l
+  obtain ⟨t, ht, htl⟩ := comp ▸ h'
+  exact ⟨t, htl.subperm.trans hl.subperm, ht⟩
+
+/-- Three quotient residues suffice, counting occurrences even when equal. -/
+theorem fixed_first_eleven_of_quotient_residue_triple {p x a b c : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x)
+    (h3 : 3 ∣ x) (hsub : List.Subperm [a,b,c] ((x/3).primeFactorsList.map (· % 11)))
+    (hres : (a,b,c) = (2,2,2) ∨ (a,b,c) = (2,2,6) ∨
+      (a,b,c) = (2,6,6) ∨ (a,b,c) = (6,6,6)) :
+    ∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+  obtain ⟨l, hl, hmap⟩ := eleven_lift_residue_subperm hsub
+  rcases l with _ | ⟨u, _ | ⟨v, _ | ⟨w, _ | ⟨q,l⟩⟩⟩⟩ <;>
+    simp only [List.map, List.cons.injEq, List.cons_ne_nil,
+      and_false, and_true] at hmap
+  · obtain ⟨ha,hb,hc⟩ := hmap
+    exact fixed_first_eleven_of_quotient_factor_triple hp hp11 hpx h3 hl
+      (by simpa only [← ha, ← hb, ← hc] using hres)
+  · obtain ⟨_,_,_,hn⟩ := hmap
+    cases hn
 
 end ErdosStraus
