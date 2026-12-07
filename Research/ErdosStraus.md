@@ -450,6 +450,21 @@ rule out an ordered completion starting at `x`. Multiplicities are
 preserved; the test does not require the two divisors to be coprime
 to exclude a pair. The audit includes `(p,x) = (17,7)`.
 
-A pattern outside this table is not certified to complete: a residue
-allocation may fail the coprimality condition for actual factors.
+A pattern outside this table was not certified to complete by this table.
 Other first denominators and the full conjecture remain open here.
+
+## 2026-12-06 · canceling the gcd of a divisor pair
+
+For prime `p > 11` and `p + 11 = 4*x`, a completion starting at
+`x` is equivalent to a positive pair `r,s` with `r*s ∣ p*x`
+and `11 ∣ r+s`, with no coprimality restriction on the pair.
+The gcd can be canceled modulo 11:
+since 11 divides neither `p` nor `x`, it cannot divide the gcd.
+Dividing both entries by their gcd preserves the product divisibility
+and the sum condition and produces a coprime pair. The previous ordered
+split theorem then applies. The audit tests the non-coprime witness
+`(4,106)` for `p = 53` and `x = 16`.
+
+This simplifies lifting signed prime-factor allocations to actual
+witnesses. The constructive residue tables and the five-factor
+argument are not formalized here. The conjecture remains open.

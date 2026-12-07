@@ -792,4 +792,57 @@ theorem fixed_first_eleven_short_no_completion {p x : ℕ} {l : List ℕ}
       simpa only [hr',hs'] using hs)
   exact eleven_short_divisor_pair_no_sum hp (by omega) hpx hl ht hd' hsum
 
+/-- At the third first-denominator candidate, a positive divisor pair
+with a vanishing sum modulo 11 still gives a completion if it is not
+coprime: divide both entries by their gcd, a unit modulo 11. -/
+theorem fixed_first_eleven_of_divisor_pair {p x r s : ℕ} (hp : p.Prime)
+    (hp11 : 11 < p) (hpx : p + 11 = 4*x)
+    (hr : 0 < r) (hs : 0 < s) (hd : r*s ∣ p*x) (hm : 11 ∣ r+s) :
+    ∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+  have hprime : Nat.Prime 11 := by decide
+  have hnp : ¬ 11 ∣ p := fun hh =>
+    (Nat.ne_of_lt hp11) ((Nat.prime_dvd_prime_iff_eq hprime hp).mp hh)
+  have hnx : ¬ 11 ∣ x := by
+    intro hh
+    obtain ⟨k,hk⟩ := hh
+    apply hnp
+    exact ⟨4*k-1, by omega⟩
+  have hnr : ¬ 11 ∣ r := fun hh =>
+    (hprime.dvd_mul.mp (hh.trans ((Nat.dvd_mul_right r s).trans hd))).elim hnp hnx
+  let g := r.gcd s
+  have hg : 0 < g := Nat.gcd_pos_of_pos_left s hr
+  have hgr : g ∣ r := Nat.gcd_dvd_left r s
+  have hgs : g ∣ s := Nat.gcd_dvd_right r s
+  have ec : Nat.Coprime 11 g := hprime.coprime_iff_not_dvd.mpr
+    (fun hh => hnr (hh.trans hgr))
+  have er : r / g * g = r := Nat.div_mul_cancel hgr
+  have es : s / g * g = s := Nat.div_mul_cancel hgs
+  apply eleven_of_unordered_split hp hp11 hpx
+    (Nat.div_pos (Nat.le_of_dvd hr hgr) hg) (Nat.div_pos (Nat.le_of_dvd hs hgs) hg)
+    (Nat.coprime_div_gcd_div_gcd hg)
+  · exact (Nat.mul_dvd_mul (Nat.div_dvd_of_dvd hgr) (Nat.div_dvd_of_dvd hgs)).trans hd
+  · apply ec.dvd_of_dvd_mul_right
+    rwa [Nat.add_mul, er, es]
+
+/-- Raw positive divisor-pair witnesses are sufficient and necessary
+for a completion at the third first-denominator candidate. -/
+theorem fixed_first_eleven_divisor_pair_iff {p x : ℕ} (hp : p.Prime)
+    (hp11 : 11 < p) (hpx : p + 11 = 4*x) :
+    (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) ↔
+    ∃ r s : ℕ, 0 < r ∧ 0 < s ∧ r*s ∣ p*x ∧ 11 ∣ r+s := by
+  constructor
+  · intro h
+    obtain ⟨r,s,hr,hrs,_,hd,hs⟩ := (eleven_split hp hp11 hpx).mp h
+    have er : (r.toNat : ℤ) = r := Int.toNat_of_nonneg (by omega)
+    have es : (s.toNat : ℤ) = s := Int.toNat_of_nonneg (by omega)
+    refine ⟨r.toNat,s.toNat,by omega,by omega,?_,?_⟩
+    · exact_mod_cast (show (r.toNat : ℤ) * (s.toNat : ℤ) ∣ (p : ℤ)*(x : ℤ)
+        by simpa only [er,es] using hd)
+    · exact_mod_cast (show (11 : ℤ) ∣ (r.toNat : ℤ) + (s.toNat : ℤ)
+        by simpa only [er,es] using hs)
+  · rintro ⟨r,s,hr,hs,hd,hm⟩
+    exact fixed_first_eleven_of_divisor_pair hp hp11 hpx hr hs hd hm
+
 end ErdosStraus

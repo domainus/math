@@ -329,3 +329,12 @@ example : ¬ (∃ y z : ℕ, 7 < y ∧ y < z ∧
   · rw [Nat.primeFactorsList_prime (by decide : Nat.Prime 7)]
     decide
   · decide
+
+#print axioms ErdosStraus.fixed_first_eleven_of_divisor_pair
+#print axioms ErdosStraus.fixed_first_eleven_divisor_pair_iff
+
+-- The witness (4, 106) for p = 53 has gcd 2.
+example : ∃ y z : ℕ, 16 < y ∧ y < z ∧
+    4 / (53 : ℚ) = 1 / 16 + 1 / (y : ℚ) + 1 / (z : ℚ) :=
+  ErdosStraus.fixed_first_eleven_of_divisor_pair (r := 4) (s := 106)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
