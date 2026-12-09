@@ -485,3 +485,19 @@ factor occurrences without losing multiplicities. The audit includes
 `p = 613`, `x = 156`, and the quotient factors `2,2,13`. This is a
 sufficient condition for one first denominator, not a classification of
 the remaining cases or a proof of the conjecture.
+
+## 2026-12-08 · mixed quotient-factor pairs
+
+Let `p > 11` be prime, `p + 11 = 4*x`, and `3 | x`. A pair of
+prime-factor occurrences of `x/3` completes the expansion starting at
+`x` if one lies in `{3,4,5,9}` and the other in `{2,6}` modulo 11.
+For the eight ordered residue combinations, the proof constructs
+positive pairs whose product divides `3*a*q` and whose sum is
+divisible by 11. Reserving a factor 3 before selecting occurrences
+keeps the divisibility argument valid even when the quotient itself
+contributes a factor 3.
+
+The audit checks the result for `p = 61`, `x = 18`, and `x/3 = 2*3`.
+This is a sufficient condition for the fixed candidate only. A full
+classification of the remaining quotient patterns is not proved here,
+and the Erdős–Straus conjecture remains open.

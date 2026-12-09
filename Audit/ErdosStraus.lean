@@ -350,3 +350,19 @@ example : ∃ y z : ℕ, 156 < y ∧ y < z ∧
   exact ErdosStraus.fixed_first_eleven_of_reserved_three_triple (u := 2) (v := 2) (w := 13)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (Or.inl rfl)
+
+#print axioms ErdosStraus.fixed_first_eleven_of_reserved_three_mixed_pair
+#print axioms ErdosStraus.fixed_first_eleven_of_quotient_residue_mixed_pair
+
+-- For p = 61, x = 18 and x/3 = 2·3. One factor 3 is reserved.
+set_option maxRecDepth 2048 in
+example : ∃ y z : ℕ, 18 < y ∧ y < z ∧
+    4 / (61 : ℚ) = 1 / 18 + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+  exact ErdosStraus.fixed_first_eleven_of_quotient_residue_mixed_pair
+    (A := 3) (Q := 2) (by decide) (by decide) (by decide) (by decide)
+    (by
+      have h := Nat.perm_primeFactorsList_mul (a := 3) (b := 2) (by decide) (by decide)
+      rw [Nat.primeFactorsList_prime (by decide : Nat.Prime 3),
+        Nat.primeFactorsList_prime (by decide : Nat.Prime 2)] at h
+      exact ((h.map (· % 11)).symm).subperm)
+    (Or.inl rfl) (Or.inl rfl)

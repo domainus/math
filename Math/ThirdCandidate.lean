@@ -931,4 +931,77 @@ theorem fixed_first_eleven_of_quotient_residue_triple {p x a b c : ℕ}
   · obtain ⟨_,_,_,hn⟩ := hmap
     cases hn
 
+
+/-- A square residue other than 1 paired with residue 2 or 6 completes the
+fixed first denominator when their product divides the quotient by a reserved 3. -/
+theorem fixed_first_eleven_of_reserved_three_mixed_pair {p x a q : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x)
+    (hd : 3*(a*q) ∣ x)
+    (ha : a%11 = 3 ∨ a%11 = 4 ∨ a%11 = 5 ∨ a%11 = 9)
+    (hq : q%11 = 2 ∨ q%11 = 6) :
+    ∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+  have ha0 : 0 < a := by omega
+  have hq0 : 0 < q := by omega
+  have close {r s : ℕ} (hr : 0 < r) (hs : 0 < s)
+      (he : r*s ∣ 3*(a*q)) (hz : (r+s)%11 = 0) :
+      ∃ y z : ℕ, x < y ∧ y < z ∧
+        4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) :=
+    fixed_first_eleven_of_divisor_pair hp hp11 hpx hr hs
+      (he.trans (hd.trans (Nat.dvd_mul_left x p))) (Nat.dvd_of_mod_eq_zero hz)
+  have mm {a b c d : ℕ} (ha : a%11 = c%11) (hb : b%11 = d%11) :
+      (a*b)%11 = (c*d)%11 := by
+    rw [Nat.mul_mod a b 11, Nat.mul_mod c d 11, ha, hb]
+  have ma {a b c d : ℕ} (ha : a%11 = c%11) (hb : b%11 = d%11) :
+      (a+b)%11 = (c+d)%11 := by
+    rw [Nat.add_mod a b 11, Nat.add_mod c d 11, ha, hb]
+  rcases ha with h3 | h4 | h5 | h9 <;> rcases hq with h2 | h6
+  · apply close (r := q) (s := 3*a) hq0 (by positivity) (by rw [show q*(3*a) = 3*(a*q) by ac_rfl])
+    exact (ma (c := 2) h2 (mm (c := 3) (d := 3) rfl h3)).trans (by decide)
+  · apply close (r := 1) (s := 3*(a*q)) (by decide) (by positivity) (by simp)
+    exact (ma (c := 1) rfl (mm (c := 3) rfl (mm (c := 3) (d := 6) h3 h6))).trans (by decide)
+  · apply close (r := 3) (s := a*q) (by decide) (by positivity) dvd_rfl
+    exact (ma (c := 3) rfl (mm (c := 4) (d := 2) h4 h2)).trans (by decide)
+  · apply close (r := a) (s := 3*q) ha0 (by positivity) (by rw [show a*(3*q) = 3*(a*q) by ac_rfl])
+    exact (ma (c := 4) h4 (mm (c := 3) (d := 6) rfl h6)).trans (by decide)
+  · apply close (r := 1) (s := a*q) (by decide) (by positivity)
+    · simp
+    · exact (ma (c := 1) rfl (mm (c := 5) (d := 2) h5 h2)).trans (by decide)
+  · apply close (r := q) (s := a) hq0 ha0
+    · rw [Nat.mul_comm q a]
+      exact Nat.dvd_mul_left (a*q) 3
+    · exact (ma (c := 6) (d := 5) h6 h5).trans (by decide)
+  · apply close (r := q) (s := a) hq0 ha0
+    · rw [Nat.mul_comm q a]
+      exact Nat.dvd_mul_left (a*q) 3
+    · exact (ma (c := 2) (d := 9) h2 h9).trans (by decide)
+  · apply close (r := 1) (s := a*q) (by decide) (by positivity)
+    · simp
+    · exact (ma (c := 1) rfl (mm (c := 9) (d := 6) h9 h6)).trans (by decide)
+
+/-- The mixed-pair rule lifts from two residue occurrences, preserving
+multiplicities in the quotient factor list. -/
+theorem fixed_first_eleven_of_quotient_residue_mixed_pair {p x A Q : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x) (h3 : 3 ∣ x)
+    (hsub : List.Subperm [A,Q] ((x/3).primeFactorsList.map (· % 11)))
+    (ha : A = 3 ∨ A = 4 ∨ A = 5 ∨ A = 9) (hq : Q = 2 ∨ Q = 6) :
+    ∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+  obtain ⟨l, hl, hmap⟩ := eleven_lift_residue_subperm hsub
+  rcases l with _ | ⟨a, _ | ⟨q, _ | ⟨v,l⟩⟩⟩ <;>
+    simp only [List.map, List.cons.injEq, List.cons_ne_nil,
+      and_false, and_true] at hmap
+  · obtain ⟨ea,eq⟩ := hmap
+    obtain ⟨l,hperm,hlist⟩ := List.subperm_iff.mp hl
+    have hn : x/3 ≠ 0 := by omega
+    have hd := hlist.prod_dvd_prod
+    rw [hperm.prod_eq, Nat.prod_primeFactorsList hn] at hd
+    have hd' : a*q ∣ x/3 := by simpa using hd
+    have hmul := Nat.mul_dvd_mul_left 3 hd'
+    rw [Nat.mul_comm 3 (x/3), Nat.div_mul_cancel h3] at hmul
+    exact fixed_first_eleven_of_reserved_three_mixed_pair hp hp11 hpx hmul
+      (by simpa only [← ea] using ha) (by simpa only [← eq] using hq)
+  · obtain ⟨_,_,hn⟩ := hmap
+    cases hn
+
 end ErdosStraus
