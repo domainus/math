@@ -1004,4 +1004,28 @@ theorem fixed_first_eleven_of_quotient_residue_mixed_pair {p x A Q : ℕ}
   · obtain ⟨_,_,hn⟩ := hmap
     cases hn
 
+
+/-- Removing residue 1 preserves the occurrence of the reserved factor 3.
+The remaining list records the factors of the quotient, with multiplicity. -/
+theorem eleven_filtered_factor_residues_perm {x : ℕ}
+    (hx : x ≠ 0) (h3 : 3 ∣ x) :
+    List.Perm ((x.primeFactorsList.map (· % 11)).filter (· != 1))
+      (3 :: (((x/3).primeFactorsList.map (· % 11)).filter (· != 1))) := by
+  have hmul : 3 * (x / 3) = x := by
+    rw [Nat.mul_comm, Nat.div_mul_cancel h3]
+  have hq : x / 3 ≠ 0 := by
+    intro he
+    rw [he, Nat.mul_zero] at hmul
+    exact hx hmul.symm
+  have hp := Nat.perm_primeFactorsList_mul (a := 3) (b := x/3) (by decide) hq
+  rw [hmul, Nat.primeFactorsList_prime (by decide : Nat.Prime 3)] at hp
+  simpa using (hp.map (· % 11)).filter (· != 1)
+
+/-- Reserving a factor of 3 removes exactly one occurrence of residue 3. -/
+theorem eleven_filtered_factor_residue_three_count {x : ℕ}
+    (hx : x ≠ 0) (h3 : 3 ∣ x) :
+    ((x.primeFactorsList.map (· % 11)).filter (· != 1)).count 3 =
+      (((x/3).primeFactorsList.map (· % 11)).filter (· != 1)).count 3 + 1 := by
+  simpa using (eleven_filtered_factor_residues_perm hx h3).count_eq 3
+
 end ErdosStraus

@@ -366,3 +366,21 @@ example : ∃ y z : ℕ, 18 < y ∧ y < z ∧
         Nat.primeFactorsList_prime (by decide : Nat.Prime 2)] at h
       exact ((h.map (· % 11)).symm).subperm)
     (Or.inl rfl) (Or.inl rfl)
+
+#print axioms ErdosStraus.eleven_filtered_factor_residues_perm
+#print axioms ErdosStraus.eleven_filtered_factor_residue_three_count
+
+
+-- 414 = 2 * 3 * 3 * 23: residue 1 disappears, while one 3 remains in 414 / 3.
+example :
+    List.Perm (((Nat.primeFactorsList 414).map (· % 11)).filter (· != 1)) [3, 2, 3] := by
+  apply (ErdosStraus.eleven_filtered_factor_residues_perm (x := 414)
+    (by decide) (by decide)).trans
+  have h6 := Nat.perm_primeFactorsList_mul (a := 2) (b := 3) (by decide) (by decide)
+  rw [Nat.primeFactorsList_prime (by decide : Nat.Prime 2),
+    Nat.primeFactorsList_prime (by decide : Nat.Prime 3)] at h6
+  have h138 := Nat.perm_primeFactorsList_mul (a := 6) (b := 23) (by decide) (by decide)
+  rw [Nat.primeFactorsList_prime (by decide : Nat.Prime 23)] at h138
+  have h : List.Perm (Nat.primeFactorsList 138) [2,3,23] :=
+    h138.trans (h6.append_right _)
+  exact List.Perm.cons 3 ((h.map (· % 11)).filter (· != 1))

@@ -501,3 +501,16 @@ The audit checks the result for `p = 61`, `x = 18`, and `x/3 = 2*3`.
 This is a sufficient condition for the fixed candidate only. A full
 classification of the remaining quotient patterns is not proved here,
 and the Erdős–Straus conjecture remains open.
+
+## 2026-12-09 · reserving one factor of 3
+
+For positive `x` divisible by 3, take the list of prime-factor occurrences,
+reduce each modulo 11, and delete residue 1. Lean proves that the result
+is a permutation of one leading 3 followed by the list obtained by applying
+the same operation to `x/3`. In particular the number of 3 residues drops
+by exactly one, not to zero. The audit tests `x = 414 = 2*3*3*23`: the 23
+is discarded as residue 1, but the second 3 is retained.
+
+This connects the full list to the quotient patterns without treating
+repeated residues as a set. It does not classify divisor pairs or prove
+that any particular remaining prime has a completion.
