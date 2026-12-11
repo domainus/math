@@ -77,7 +77,8 @@ theorem residual840_third_candidate_of_prime_factor {p q : ℕ}
   apply fixed_first_eleven_of_prime_factor hp _ _ _ hq hqx hres
   all_goals obtain h | h | h | h | h | h := hr <;> omega
 
-private def SquareEleven (a : ℕ) : Prop :=
+/-- Membership in the nonzero square residues modulo 11. -/
+def SquareEleven (a : ℕ) : Prop :=
   a % 11 = 1 ∨ a % 11 = 3 ∨ a % 11 = 4 ∨ a % 11 = 5 ∨ a % 11 = 9
 
 private theorem squareEleven_mul {a b : ℕ}
@@ -1027,5 +1028,79 @@ theorem eleven_filtered_factor_residue_three_count {x : ℕ}
     ((x.primeFactorsList.map (· % 11)).filter (· != 1)).count 3 =
       (((x/3).primeFactorsList.map (· % 11)).filter (· != 1)).count 3 + 1 := by
   simpa using (eleven_filtered_factor_residues_perm hx h3).count_eq 3
+
+private theorem elevenSquare_no_sum {a b : ℕ} (ha : SquareEleven a)
+    (hb : SquareEleven b) : ¬ 11 ∣ a+b := by
+  rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod a b 11]
+  unfold SquareEleven at ha hb
+  rcases ha with ha | ha | ha | ha | ha <;>
+    rcases hb with hb | hb | hb | hb | hb <;> rw [ha,hb] <;> decide
+
+private theorem elevenSquare_prod (l : List ℕ) (h : ∀ a ∈ l, SquareEleven a) :
+    SquareEleven l.prod := by
+  induction l with
+  | nil => exact Or.inl rfl
+  | cons a l ih =>
+    exact squareEleven_mul (h a (List.mem_cons_self ..))
+      (ih fun b hb => h b (List.mem_cons_of_mem a hb))
+
+private theorem elevenSquare_allocation {l : List ℕ} {r s : ℕ}
+    (h : ∀ a ∈ l, SquareEleven a) (hr : (r,s) ∈ elevenAllocationProducts l) :
+    SquareEleven r ∧ SquareEleven s := by
+  induction l generalizing r s with
+  | nil =>
+    simp [elevenAllocationProducts] at hr
+    rcases hr with ⟨rfl,rfl⟩
+    exact ⟨Or.inl rfl, Or.inl rfl⟩
+  | cons a l ih =>
+    have ha := h a (List.mem_cons_self ..)
+    have hl : ∀ b ∈ l, SquareEleven b := fun b hb => h b (List.mem_cons_of_mem a hb)
+    simp only [elevenAllocationProducts, List.mem_append] at hr
+    rcases hr with (hr | hr) | hr
+    · exact ih hl hr
+    · obtain ⟨⟨u,v⟩,hm,he⟩ := List.mem_map.mp hr
+      change (a*u,v) = (r,s) at he
+      cases he
+      obtain ⟨hu,hv⟩ := ih hl hm
+      exact ⟨squareEleven_mul ha hu,hv⟩
+    · obtain ⟨⟨u,v⟩,hm,he⟩ := List.mem_map.mp hr
+      change (u,a*v) = (r,s) at he
+      cases he
+      obtain ⟨hu,hv⟩ := ih hl hm
+      exact ⟨hu,squareEleven_mul ha hv⟩
+
+/-- If every prime factor of x has a nonzero square residue modulo 11,
+then even allocating the extra prime p cannot give a divisor-pair witness. -/
+theorem eleven_all_square_full_product_no_sum {p x r s : ℕ}
+    (hp : p.Prime) (hx : x ≠ 0) (hpx : p + 11 = 4*x)
+    (hl : ∀ q ∈ x.primeFactorsList, SquareEleven q)
+    (hd : r*s ∣ p*x) : ¬ 11 ∣ r+s := by
+  have hxs := elevenSquare_prod x.primeFactorsList hl
+  rw [Nat.prod_primeFactorsList hx] at hxs
+  have h4x : SquareEleven (4*x) := squareEleven_mul (Or.inr (Or.inr (Or.inl rfl))) hxs
+  have hps : SquareEleven p := by
+    unfold SquareEleven at h4x ⊢
+    rwa [← hpx, Nat.add_mod_right] at h4x
+  have hm := Nat.perm_primeFactorsList_mul hp.ne_zero hx
+  rw [Nat.primeFactorsList_prime hp, List.singleton_append] at hm
+  have hall : ∀ q ∈ (p*x).primeFactorsList, SquareEleven q := by
+    intro q hq
+    rcases List.mem_cons.mp (hm.mem_iff.mp hq) with h | h
+    · simpa only [h] using hps
+    · exact hl q h
+  obtain ⟨hr,hs⟩ := elevenSquare_allocation hall
+    (eleven_allocation_of_mul_dvd (mul_ne_zero hp.ne_zero hx) hd)
+  exact elevenSquare_no_sum hr hs
+
+/-- This square-residue obstruction rules out only the specified first
+denominator; it imposes no restriction on other first denominators. -/
+theorem fixed_first_eleven_all_square_no_completion {p x : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x)
+    (hl : ∀ q ∈ x.primeFactorsList, SquareEleven q) :
+    ¬ (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) := by
+  intro h
+  obtain ⟨r,s,_,_,hd,hm⟩ := (fixed_first_eleven_divisor_pair_iff hp hp11 hpx).mp h
+  exact eleven_all_square_full_product_no_sum hp (by omega) hpx hl hd hm
 
 end ErdosStraus

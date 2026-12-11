@@ -514,3 +514,17 @@ is discarded as residue 1, but the second 3 is retained.
 This connects the full list to the quotient patterns without treating
 repeated residues as a set. It does not classify divisor pairs or prove
 that any particular remaining prime has a completion.
+
+## 2026-12-10 · the all-square obstruction
+
+Let `p > 11` be prime and `p + 11 = 4*x`. If every prime factor of
+`x` is a nonzero square modulo 11, then so is `x` itself. Since 4 is
+a square and `p ≡ 4*x (mod 11)`, the extra prime `p` also has a square
+residue. Therefore any pair with `r*s | p*x` has two nonzero square
+residues. No two residues from {1, 3, 4, 5, 9} add to zero modulo 11.
+
+This reformulates the existing nonsquare necessity condition in list form.
+Lean checks the raw obstruction over the full product `p*x` and transfers
+it via the divisor-pair equivalence to rule out the specified first
+denominator. The audit tests `p = 97` and `x = 27`. This says nothing
+about other first denominators, and the conjecture remains open.

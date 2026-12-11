@@ -384,3 +384,24 @@ example :
   have h : List.Perm (Nat.primeFactorsList 138) [2,3,23] :=
     h138.trans (h6.append_right _)
   exact List.Perm.cons 3 ((h.map (· % 11)).filter (· != 1))
+
+#print axioms ErdosStraus.eleven_all_square_full_product_no_sum
+#print axioms ErdosStraus.fixed_first_eleven_all_square_no_completion
+
+-- At p = 97, the candidate x = 27 has three factors of residue 3.
+example : ¬ (∃ y z : ℕ, 27 < y ∧ y < z ∧
+    4 / (97 : ℚ) = 1 / 27 + 1 / (y : ℚ) + 1 / (z : ℚ)) := by
+  apply ErdosStraus.fixed_first_eleven_all_square_no_completion
+    (by decide) (by decide) (by decide)
+  intro q hq
+  have h3 : Nat.Prime 3 := by decide
+  have h9 := Nat.perm_primeFactorsList_mul (a := 3) (b := 3) (by decide) (by decide)
+  have h9' : (Nat.primeFactorsList 9).Perm [3,3] := by
+    simpa only [Nat.primeFactorsList_prime h3, List.singleton_append] using h9
+  have h27 := Nat.perm_primeFactorsList_mul (a := 3) (b := 9) (by decide) (by decide)
+  have h27' : (Nat.primeFactorsList 27).Perm (3 :: Nat.primeFactorsList 9) := by
+    simpa only [Nat.primeFactorsList_prime h3, List.singleton_append] using h27
+  have hq : q ∈ ([3,3,3] : List ℕ) := (h27'.trans (List.Perm.cons 3 h9')).mem_iff.mp hq
+  have hq' : q = 3 := by simpa using hq
+  subst q
+  exact Or.inr (Or.inl rfl)
