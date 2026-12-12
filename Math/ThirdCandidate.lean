@@ -1103,4 +1103,29 @@ theorem fixed_first_eleven_all_square_no_completion {p x : ℕ}
   obtain ⟨r,s,_,_,hd,hm⟩ := (fixed_first_eleven_divisor_pair_iff hp hp11 hpx).mp h
   exact eleven_all_square_full_product_no_sum hp (by omega) hpx hl hd hm
 
+/-- The all-square obstruction can be checked on the quotient list after
+reserving one factor of 3 and dropping all occurrences of residue 1. -/
+theorem fixed_first_eleven_quotient_all_square_no_completion {p x : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x) (h3 : 3 ∣ x)
+    (hl : ∀ a ∈ (((x/3).primeFactorsList.map (· % 11)).filter (· != 1)),
+      SquareEleven a) :
+    ¬ (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) := by
+  apply fixed_first_eleven_all_square_no_completion hp hp11 hpx
+  intro q hq
+  by_cases he : q % 11 = 1
+  · exact Or.inl he
+  have hm : q % 11 ∈ x.primeFactorsList.map (· % 11) :=
+    List.mem_map.mpr ⟨q, hq, rfl⟩
+  have hf : q % 11 ∈ ((x.primeFactorsList.map (· % 11)).filter (· != 1)) :=
+    List.mem_filter.mpr ⟨hm, by simp [he]⟩
+  have hperm := eleven_filtered_factor_residues_perm (by omega : x ≠ 0) h3
+  change SquareEleven q
+  have hsq : SquareEleven (q % 11) := by
+    rcases List.mem_cons.mp (hperm.mem_iff.mp hf) with h | h
+    · rw [h]
+      exact Or.inr (Or.inl rfl)
+    · exact hl _ h
+  simpa only [SquareEleven, Nat.mod_mod] using hsq
+
 end ErdosStraus

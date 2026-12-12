@@ -405,3 +405,5 @@ example : ¬ (∃ y z : ℕ, 27 < y ∧ y < z ∧
   have hq' : q = 3 := by simpa using hq
   subst q
   exact Or.inr (Or.inl rfl)
+
+#print axioms ErdosStraus.fixed_first_eleven_quotient_all_square_no_completion

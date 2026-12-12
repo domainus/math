@@ -528,3 +528,13 @@ Lean checks the raw obstruction over the full product `p*x` and transfers
 it via the divisor-pair equivalence to rule out the specified first
 denominator. The audit tests `p = 97` and `x = 27`. This says nothing
 about other first denominators, and the conjecture remains open.
+
+## 2026-12-11 · the quotient-list obstruction
+
+If 3 divides `x = (p+11)/4`, reserve one factor of 3 and discard
+residues of 1 from the remaining factor list. If all surviving residues
+are nonzero squares modulo 11, then every factor of `x` is in a square
+class: both the reserved factor and the discarded factors are squares.
+Thus the same first-denominator obstruction applies directly in the
+quotient-list representation used by the constructive rules. This is
+a reformulation for that branch, not a new obstruction or a solution.
