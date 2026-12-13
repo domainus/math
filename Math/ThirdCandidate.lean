@@ -1128,4 +1128,57 @@ theorem fixed_first_eleven_quotient_all_square_no_completion {p x : ℕ}
     · exact hl _ h
   simpa only [SquareEleven, Nat.mod_mod] using hsq
 
+/-- Each allocation uses disjoint factor occurrences, so the product of
+its two bucket products divides the product of the original list. -/
+theorem eleven_allocation_mul_dvd_prod {l : List ℕ} {r s : ℕ}
+    (hm : (r,s) ∈ elevenAllocationProducts l) : r*s ∣ l.prod := by
+  induction l generalizing r s with
+  | nil =>
+    simp [elevenAllocationProducts] at hm
+    rcases hm with ⟨rfl,rfl⟩
+    decide
+  | cons a l ih =>
+    simp only [elevenAllocationProducts, List.mem_append] at hm
+    rcases hm with (hm | hm) | hm
+    · exact (ih hm).trans (Nat.dvd_mul_left l.prod a)
+    · obtain ⟨⟨u,v⟩,hu,he⟩ := List.mem_map.mp hm
+      change (a*u,v) = (r,s) at he
+      cases he
+      simpa only [List.prod_cons, mul_assoc] using (Nat.mul_dvd_mul_left a (ih hu))
+    · obtain ⟨⟨u,v⟩,hu,he⟩ := List.mem_map.mp hm
+      change (u,a*v) = (r,s) at he
+      cases he
+      simpa only [List.prod_cons, mul_left_comm a r] using (Nat.mul_dvd_mul_left a (ih hu))
+
+/-- Allocating prime factor occurrences gives exactly the divisor pairs
+whose product divides the original nonzero number. -/
+theorem eleven_prime_factor_allocation_iff {n r s : ℕ} (hn : n ≠ 0) :
+    (r,s) ∈ elevenAllocationProducts n.primeFactorsList ↔ r*s ∣ n := by
+  constructor
+  · intro h
+    simpa only [Nat.prod_primeFactorsList hn] using eleven_allocation_mul_dvd_prod h
+  · exact eleven_allocation_of_mul_dvd hn
+
+/-- The factor-allocation test is exact for the fixed first denominator
+`x = (p+11)/4`; it does not test any other first denominator. -/
+theorem fixed_first_eleven_allocation_iff {p x : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x) :
+    (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) ↔
+    (((elevenAllocationProducts (p*x).primeFactorsList).any
+      (fun w => decide (11 ∣ w.1+w.2))) = true) := by
+  have hn : p*x ≠ 0 := mul_ne_zero hp.ne_zero (by omega)
+  rw [fixed_first_eleven_divisor_pair_iff hp hp11 hpx, List.any_eq_true]
+  constructor
+  · rintro ⟨r,s,_,_,hd,hm⟩
+    exact ⟨(r,s),(eleven_prime_factor_allocation_iff hn).mpr hd,decide_eq_true hm⟩
+  · rintro ⟨⟨r,s⟩,hl,hm⟩
+    have hd := (eleven_prime_factor_allocation_iff hn).mp hl
+    have hprod : r*s ≠ 0 := by
+      intro hz
+      rw [hz] at hd
+      exact hn (Nat.eq_zero_of_zero_dvd hd)
+    have hp' := mul_ne_zero_iff.mp hprod
+    exact ⟨r,s,Nat.pos_of_ne_zero hp'.1,Nat.pos_of_ne_zero hp'.2,hd,of_decide_eq_true hm⟩
+
 end ErdosStraus

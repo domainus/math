@@ -407,3 +407,33 @@ example : ¬ (∃ y z : ℕ, 27 < y ∧ y < z ∧
   exact Or.inr (Or.inl rfl)
 
 #print axioms ErdosStraus.fixed_first_eleven_quotient_all_square_no_completion
+
+#print axioms ErdosStraus.eleven_allocation_mul_dvd_prod
+#print axioms ErdosStraus.eleven_prime_factor_allocation_iff
+#print axioms ErdosStraus.fixed_first_eleven_allocation_iff
+
+-- Pair (2, 9) is available from [2, 3, 3]; pair (9, 9) is not.
+example : (2,9) ∈ ErdosStraus.elevenAllocationProducts [2,3,3] := by decide
+example : (9,9) ∉ ErdosStraus.elevenAllocationProducts [2,3,3] := by decide
+
+-- At p = 61, a finite factor-allocation check certifies x = 18.
+example : ∃ y z : ℕ, 18 < y ∧ y < z ∧
+    4 / (61 : ℚ) = 1 / 18 + 1 / (y : ℚ) + 1 / (z : ℚ) := by
+  apply (ErdosStraus.fixed_first_eleven_allocation_iff
+    (by decide) (by decide) (by decide)).mpr
+  rw [List.any_eq_true]
+  have h9 := Nat.perm_primeFactorsList_mul (a := 3) (b := 3) (by decide) (by decide)
+  have h9' : (Nat.primeFactorsList 9).Perm [3,3] := by
+    simpa only [Nat.primeFactorsList_prime (by decide : Nat.Prime 3),
+      List.singleton_append] using h9
+  have h18 := Nat.perm_primeFactorsList_mul (a := 2) (b := 9) (by decide) (by decide)
+  have h18' : (Nat.primeFactorsList 18).Perm [2,3,3] := by
+    apply List.Perm.trans _ (List.Perm.cons 2 h9')
+    simpa only [Nat.primeFactorsList_prime (by decide : Nat.Prime 2),
+      List.singleton_append] using h18
+  have h1098 := Nat.perm_primeFactorsList_mul (a := 61) (b := 18) (by decide) (by decide)
+  have hf : (Nat.primeFactorsList (61 * 18)).Perm [61,2,3,3] := by
+    apply List.Perm.trans _ (List.Perm.cons 61 h18')
+    simpa only [Nat.primeFactorsList_prime (by decide : Nat.Prime 61),
+      List.singleton_append] using h1098
+  exact ⟨(2,9),(ErdosStraus.eleven_allocation_perm hf).mem_iff.mpr (by decide),by decide⟩

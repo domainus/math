@@ -538,3 +538,18 @@ class: both the reserved factor and the discarded factors are squares.
 Thus the same first-denominator obstruction applies directly in the
 quotient-list representation used by the constructive rules. This is
 a reformulation for that branch, not a new obstruction or a solution.
+## 2026-12-12 · an exact finite allocation test
+
+Each prime-factor occurrence of the full product `p*x` may be assigned
+to the left bucket, the right bucket, or neither. Lean now checks both
+directions: every resulting pair has product dividing `p*x`, and every
+divisor pair with this property arises from an allocation. A repeated
+prime is available only as many times as it occurs, even when the two
+buckets share that prime.
+
+Consequently, for prime `p > 11` and `p + 11 = 4*x`, completion
+starting with `x` is equivalent to the finite test that some bucket pair
+has sum divisible by 11. The audit checks completion at `p = 61, x = 18`.
+This is a decision procedure for one prescribed denominator, not a new
+infinite family or a solution of Erdős–Straus. The current enumeration
+has three choices per factor occurrence and is not optimized.
