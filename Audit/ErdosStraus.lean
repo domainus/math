@@ -437,3 +437,11 @@ example : ∃ y z : ℕ, 18 < y ∧ y < z ∧
     simpa only [Nat.primeFactorsList_prime (by decide : Nat.Prime 61),
       List.singleton_append] using h1098
   exact ⟨(2,9),(ErdosStraus.eleven_allocation_perm hf).mem_iff.mpr (by decide),by decide⟩
+
+#print axioms ErdosStraus.eleven_allocation_residue_lift
+#print axioms ErdosStraus.fixed_first_eleven_filtered_allocation_iff
+
+-- 23 is discarded (residue 1); the second 3 is still necessary for 9.
+example : (((( [23,2,3,3] : List ℕ).map (· % 11)).filter (· != 1))) = [2,3,3] := by decide
+example : (2,9) ∈ ErdosStraus.elevenAllocationProducts [2,3,3] := by decide
+example : (2,9) ∉ ErdosStraus.elevenAllocationProducts [2,3] := by decide

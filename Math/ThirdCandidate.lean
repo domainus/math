@@ -1181,4 +1181,62 @@ theorem fixed_first_eleven_allocation_iff {p x : ℕ}
     have hp' := mul_ne_zero_iff.mp hprod
     exact ⟨r,s,Nat.pos_of_ne_zero hp'.1,Nat.pos_of_ne_zero hp'.2,hd,of_decide_eq_true hm⟩
 
+/-- An allocation of the filtered residues lifts to an allocation of the
+original factors. The omitted factors can all remain unused. -/
+theorem eleven_allocation_residue_lift (l : List ℕ) {a b : ℕ}
+    (h : (a,b) ∈ elevenAllocationProducts ((l.map (· % 11)).filter (· != 1))) :
+    ∃ r s, (r,s) ∈ elevenAllocationProducts l ∧
+      r % 11 = a % 11 ∧ s % 11 = b % 11 := by
+  induction l generalizing a b with
+  | nil =>
+    exact ⟨a,b,h,rfl,rfl⟩
+  | cons x xs ih =>
+    let tail := (xs.map (· % 11)).filter (· != 1)
+    have ht : (x % 11 :: xs.map (· % 11)).filter (· != 1) =
+        if x % 11 = 1 then tail else x % 11 :: tail := by
+      by_cases hx : x % 11 = 1 <;> simp [hx, tail, List.filter_cons]
+    simp only [List.map_cons, ht] at h
+    split at h
+    · obtain ⟨r,s,hrs,hr,hs⟩ := ih h
+      exact ⟨r,s,by
+        simp only [elevenAllocationProducts, List.mem_append]
+        exact Or.inl (Or.inl hrs),hr,hs⟩
+    · simp only [elevenAllocationProducts, List.mem_append] at h ⊢
+      rcases h with (hm | hm) | hm
+      · obtain ⟨r,s,hrs,hr,hs⟩ := ih hm
+        exact ⟨r,s,Or.inl (Or.inl hrs),hr,hs⟩
+      · obtain ⟨⟨u,v⟩,hu,he⟩ := List.mem_map.mp hm
+        change (x % 11 * u,v) = (a,b) at he
+        cases he
+        obtain ⟨r,s,hrs,hr,hs⟩ := ih hu
+        refine ⟨x*r,s,Or.inl (Or.inr (List.mem_map.mpr ⟨(r,s),hrs,rfl⟩)),?_,hs⟩
+        rw [Nat.mul_mod x r 11, hr, Nat.mul_mod (x % 11) u 11, Nat.mod_mod]
+      · obtain ⟨⟨u,v⟩,hu,he⟩ := List.mem_map.mp hm
+        change (u,x % 11 * v) = (a,b) at he
+        cases he
+        obtain ⟨r,s,hrs,hr,hs⟩ := ih hu
+        refine ⟨r,x*s,Or.inr (List.mem_map.mpr ⟨(r,s),hrs,rfl⟩),hr,?_⟩
+        rw [Nat.mul_mod x s 11, hs, Nat.mul_mod (x % 11) v 11, Nat.mod_mod]
+
+/-- The fixed-denominator test needs only the residues other than one,
+with multiplicity. This equivalence still concerns just one denominator. -/
+theorem fixed_first_eleven_filtered_allocation_iff {p x : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x) :
+    (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) ↔
+    ((elevenAllocationProducts (((p*x).primeFactorsList.map (· % 11)).filter (· != 1))).any
+      (fun w => decide (11 ∣ w.1+w.2))) = true := by
+  rw [fixed_first_eleven_allocation_iff hp hp11 hpx, List.any_eq_true, List.any_eq_true]
+  constructor
+  · rintro ⟨⟨r,s⟩,hm,hd⟩
+    obtain ⟨a,b,hab,ha,hb⟩ := eleven_allocation_residue_reduce _ hm
+    refine ⟨(a,b),hab,decide_eq_true (Nat.dvd_of_mod_eq_zero ?_)⟩
+    rw [Nat.add_mod a b 11,ha,hb,← Nat.add_mod r s 11]
+    exact Nat.mod_eq_zero_of_dvd (of_decide_eq_true hd)
+  · rintro ⟨⟨a,b⟩,hm,hd⟩
+    obtain ⟨r,s,hrs,hr,hs⟩ := eleven_allocation_residue_lift _ hm
+    refine ⟨(r,s),hrs,decide_eq_true (Nat.dvd_of_mod_eq_zero ?_)⟩
+    rw [Nat.add_mod r s 11,hr,hs,← Nat.add_mod a b 11]
+    exact Nat.mod_eq_zero_of_dvd (of_decide_eq_true hd)
+
 end ErdosStraus

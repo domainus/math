@@ -553,3 +553,18 @@ has sum divisible by 11. The audit checks completion at `p = 61, x = 18`.
 This is a decision procedure for one prescribed denominator, not a new
 infinite family or a solution of Erdős–Straus. The current enumeration
 has three choices per factor occurrence and is not optimized.
+
+## 2026-12-13 · exact filtered-residue test
+
+For the same prescribed denominator, the search can use the prime
+factors of `p*x` reduced modulo 11, omitting every occurrence of residue
+1. The earlier reduction represented each original assignment in that
+list. The new lifting lemma proves the converse: every retained
+assignment comes from real, disjoint factor occurrences, with the omitted
+factors left unused. Consequently the filtered search is exact. Repeated
+non-unit residues must remain separate list occurrences.
+
+This removes three-way branches for factors congruent to 1. In the
+worst case the enumeration still grows exponentially. Deduplicating the
+reachable pairs after each step is a separate optimization not verified
+here. The equivalence does not settle any other first denominator.
