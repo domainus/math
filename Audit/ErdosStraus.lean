@@ -445,3 +445,26 @@ example : ∃ y z : ℕ, 18 < y ∧ y < z ∧
 example : (((( [23,2,3,3] : List ℕ).map (· % 11)).filter (· != 1))) = [2,3,3] := by decide
 example : (2,9) ∈ ErdosStraus.elevenAllocationProducts [2,3,3] := by decide
 example : (2,9) ∉ ErdosStraus.elevenAllocationProducts [2,3] := by decide
+
+#print axioms ErdosStraus.mem_elevenAllocationStates
+#print axioms ErdosStraus.elevenAllocationStates_card_le
+#print axioms ErdosStraus.fixed_first_eleven_states_iff
+
+-- Repeating a factor is not the same as repeating a reachable state.
+example : (2,9) ∈ ErdosStraus.elevenAllocationStates [2,3,3] := by decide
+example : (2,9) ∉ ErdosStraus.elevenAllocationStates [2,3] := by decide
+example : ∃ w ∈ ErdosStraus.elevenAllocationStates [2,3,3,6],
+    (11 : ℕ) ∣ w.1 + w.2 := by
+  exact ⟨(2,9), by decide, by decide⟩
+example : ∀ w ∈ ErdosStraus.elevenAllocationStates [3,3,3,9],
+    ¬ (11 : ℕ) ∣ w.1 + w.2 := by
+  intro ⟨r,s⟩ h hsum
+  have : (r,s) ∈ ErdosStraus.elevenAllocationStates [3,3,3,9] ∧
+      (11 : ℕ) ∣ r + s := ⟨h,hsum⟩
+  -- Check the actual finite set, not an unbounded existential.
+  have hnone : (ErdosStraus.elevenAllocationStates [3,3,3,9]).filter
+      (fun w => (11 : ℕ) ∣ w.1 + w.2) = ∅ := by decide
+  have hmem : (r,s) ∈ (ErdosStraus.elevenAllocationStates [3,3,3,9]).filter
+      (fun w => (11 : ℕ) ∣ w.1 + w.2) := Finset.mem_filter.mpr this
+  rw [hnone] at hmem
+  simp only [Finset.not_mem_empty] at hmem

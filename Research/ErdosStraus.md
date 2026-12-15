@@ -568,3 +568,21 @@ This removes three-way branches for factors congruent to 1. In the
 worst case the enumeration still grows exponentially. Deduplicating the
 reachable pairs after each step is a separate optimization not verified
 here. The equivalence does not settle any other first denominator.
+
+## 2026-12-14 · deduplicated reachable residues
+
+Roll the three allocation choices forward in a finite set of pairs:
+leave the current factor unused, multiply it into the first coordinate
+modulo 11, or multiply it into the second. The proof of exactness shows
+that a pair is in the set precisely when an original allocation has those
+two residues. Set union merges duplicate pairs, but each factor occurrence
+still has its own step. Both coordinates are below 11, so the set holds
+at most 121 distinct pairs at every step, regardless of the list length.
+
+Combined with the filtered-allocation criterion, this preserves the exact
+test for the one prescribed first denominator satisfying `p + 11 = 4*x`.
+For example, the audit checks a hit for `p = 61, x = 18` with retained
+residues `[2,3,3,6]` and a miss for `p = 97, x = 27` with retained residues
+`[3,3,3,9]`. A miss rules out this first denominator only. The state bound
+does not account for factoring `p*x`, make a claim about the implementation's
+runtime, or prove the conjecture.

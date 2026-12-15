@@ -1,3 +1,5 @@
+import Mathlib.Data.Finset.Prod
+import Mathlib.Data.Finset.Range
 import Math.SplitDivisor
 import Mathlib.Data.Nat.Factors
 import Mathlib.Data.Multiset.AddSub
@@ -1238,5 +1240,77 @@ theorem fixed_first_eleven_filtered_allocation_iff {p x : ℕ}
     refine ⟨(r,s),hrs,decide_eq_true (Nat.dvd_of_mod_eq_zero ?_)⟩
     rw [Nat.add_mod r s 11,hr,hs,← Nat.add_mod a b 11]
     exact Nat.mod_eq_zero_of_dvd (of_decide_eq_true hd)
+
+/-- Keep one copy of each reachable pair of residues after each factor. -/
+def elevenAllocationStates : List ℕ → Finset (ℕ × ℕ)
+  | [] => {(1,1)}
+  | a :: tail =>
+    let t := elevenAllocationStates tail
+    t ∪ t.image (fun (r,s) => (a*r % 11,s)) ∪
+      t.image (fun (r,s) => (r,a*s % 11))
+
+theorem mem_elevenAllocationStates (l : List ℕ) (w : ℕ × ℕ) :
+    w ∈ elevenAllocationStates l ↔
+      ∃ v ∈ elevenAllocationProducts l, (v.1 % 11, v.2 % 11) = w := by
+  induction l generalizing w with
+  | nil => simp [elevenAllocationStates, elevenAllocationProducts, eq_comm]
+  | cons a l ih =>
+    simp only [elevenAllocationStates, elevenAllocationProducts, Finset.mem_union,
+      Finset.mem_image, List.mem_append]
+    constructor
+    · rintro ((h | h) | h)
+      · obtain ⟨v,hv,rfl⟩ := (ih _).mp h
+        exact ⟨v,Or.inl (Or.inl hv),rfl⟩
+      · obtain ⟨u,hu,rfl⟩ := h
+        obtain ⟨⟨r,s⟩,hv,rfl⟩ := (ih _).mp hu
+        refine ⟨(a*r,s),Or.inl (Or.inr (List.mem_map.mpr ⟨(r,s),hv,rfl⟩)),?_⟩
+        apply Prod.ext
+        · exact (by rw [Nat.mul_mod a r 11, Nat.mul_mod a (r % 11) 11, Nat.mod_mod])
+        · rfl
+      · obtain ⟨u,hu,rfl⟩ := h
+        obtain ⟨⟨r,s⟩,hv,rfl⟩ := (ih _).mp hu
+        refine ⟨(r,a*s),Or.inr (List.mem_map.mpr ⟨(r,s),hv,rfl⟩),?_⟩
+        apply Prod.ext
+        · rfl
+        · exact (by rw [Nat.mul_mod a s 11, Nat.mul_mod a (s % 11) 11, Nat.mod_mod])
+    · rintro ⟨v,(h | h) | h,rfl⟩
+      · exact Or.inl (Or.inl ((ih _).mpr ⟨v,h,rfl⟩))
+      · obtain ⟨⟨r,s⟩,hv,rfl⟩ := List.mem_map.mp h
+        refine Or.inl (Or.inr ⟨(r % 11,s % 11),(ih _).mpr ⟨(r,s),hv,rfl⟩,?_⟩)
+        apply Prod.ext
+        · exact (by symm; rw [Nat.mul_mod a r 11, Nat.mul_mod a (r % 11) 11, Nat.mod_mod])
+        · rfl
+      · obtain ⟨⟨r,s⟩,hv,rfl⟩ := List.mem_map.mp h
+        refine Or.inr ⟨(r % 11,s % 11),(ih _).mpr ⟨(r,s),hv,rfl⟩,?_⟩
+        apply Prod.ext
+        · rfl
+        · exact (by symm; rw [Nat.mul_mod a s 11, Nat.mul_mod a (s % 11) 11, Nat.mod_mod])
+
+theorem elevenAllocationStates_card_le (l : List ℕ) :
+    (elevenAllocationStates l).card ≤ 121 := by
+  have h : elevenAllocationStates l ⊆ (Finset.range 11 ×ˢ Finset.range 11) := by
+    intro w hw
+    obtain ⟨v,_,rfl⟩ := (mem_elevenAllocationStates l w).mp hw
+    simp [Nat.mod_lt _ (by decide : 0 < 11)]
+  simpa using Finset.card_le_card h
+
+theorem fixed_first_eleven_states_iff {p x : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x) :
+    (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) ↔
+    ∃ w ∈ elevenAllocationStates (((p*x).primeFactorsList.map (· % 11)).filter (· != 1)),
+      11 ∣ w.1+w.2 := by
+  rw [fixed_first_eleven_filtered_allocation_iff hp hp11 hpx, List.any_eq_true]
+  constructor
+  · rintro ⟨v,hv,hd⟩
+    refine ⟨(v.1 % 11,v.2 % 11), (mem_elevenAllocationStates _ _).mpr ⟨v,hv,rfl⟩, ?_⟩
+    apply Nat.dvd_of_mod_eq_zero
+    rw [← Nat.add_mod]
+    exact Nat.mod_eq_zero_of_dvd (of_decide_eq_true hd)
+  · rintro ⟨w,hw,hd⟩
+    obtain ⟨v,hv,rfl⟩ := (mem_elevenAllocationStates _ _).mp hw
+    refine ⟨v,hv,decide_eq_true (Nat.dvd_of_mod_eq_zero ?_)⟩
+    rw [Nat.add_mod]
+    exact Nat.mod_eq_zero_of_dvd hd
 
 end ErdosStraus
