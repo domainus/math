@@ -1,3 +1,4 @@
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Finset.Prod
 import Mathlib.Data.Finset.Range
 import Math.SplitDivisor
@@ -1312,5 +1313,106 @@ theorem fixed_first_eleven_states_iff {p x : ℕ}
     refine ⟨v,hv,decide_eq_true (Nat.dvd_of_mod_eq_zero ?_)⟩
     rw [Nat.add_mod]
     exact Nat.mod_eq_zero_of_dvd hd
+
+private instance elevenFact : Fact (Nat.Prime 11) := ⟨by decide⟩
+
+/-- Store the reachable ratios of the two bucket products, rather than pairs. -/
+def elevenAllocationRatios : List ℕ → Finset (ZMod 11)
+  | [] => {1}
+  | a :: l =>
+    let R := elevenAllocationRatios l
+    R ∪ R.image (fun r => (a : ZMod 11) * r) ∪
+      R.image (fun r => r / (a : ZMod 11))
+
+theorem mem_elevenAllocationRatios (l : List ℕ) (q : ZMod 11) :
+    q ∈ elevenAllocationRatios l ↔
+      ∃ w ∈ elevenAllocationProducts l, (w.1 : ZMod 11) / w.2 = q := by
+  induction l generalizing q with
+  | nil => simp [elevenAllocationRatios, elevenAllocationProducts, eq_comm]
+  | cons a l ih =>
+    simp only [elevenAllocationRatios, elevenAllocationProducts, Finset.mem_union,
+      Finset.mem_image, List.mem_append]
+    constructor
+    · rintro ((h | h) | h)
+      · obtain ⟨w, hw, hq⟩ := (ih q).mp h
+        exact ⟨w, Or.inl (Or.inl hw), hq⟩
+      · obtain ⟨u, hu, rfl⟩ := h
+        obtain ⟨⟨r,s⟩, hw, rfl⟩ := (ih u).mp hu
+        refine ⟨(a*r,s), Or.inl (Or.inr (List.mem_map.mpr ⟨(r,s), hw, rfl⟩)), ?_⟩
+        simp [div_eq_mul_inv, mul_assoc]
+      · obtain ⟨u, hu, rfl⟩ := h
+        obtain ⟨⟨r,s⟩, hw, rfl⟩ := (ih u).mp hu
+        refine ⟨(r,a*s), Or.inr (List.mem_map.mpr ⟨(r,s), hw, rfl⟩), ?_⟩
+        simp [Nat.cast_mul, div_div, mul_comm]
+    · rintro ⟨w, (h | h) | h, rfl⟩
+      · exact Or.inl (Or.inl ((ih _).mpr ⟨w,h,rfl⟩))
+      · obtain ⟨⟨r,s⟩, hw, rfl⟩ := List.mem_map.mp h
+        refine Or.inl (Or.inr ⟨(r : ZMod 11) / s, (ih _).mpr ⟨(r,s),hw,rfl⟩, ?_⟩)
+        simp [div_eq_mul_inv, mul_assoc]
+      · obtain ⟨⟨r,s⟩, hw, rfl⟩ := List.mem_map.mp h
+        refine Or.inr ⟨(r : ZMod 11) / s, (ih _).mpr ⟨(r,s),hw,rfl⟩, ?_⟩
+        simp [Nat.cast_mul, div_div, mul_comm]
+
+private theorem eleven_product_not_dvd {p x : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x) : ¬ 11 ∣ p*x := by
+  have hp' : (11 : ℕ).Prime := by decide
+  have hnp : ¬ (11 : ℕ) ∣ p := fun hd =>
+    (Nat.ne_of_lt hp11) ((Nat.prime_dvd_prime_iff_eq hp' hp).mp hd)
+  intro hd
+  rcases hp'.dvd_mul.mp hd with h | ⟨k,hk⟩
+  · exact hnp h
+  · exact hnp ⟨4*k-1, by omega⟩
+
+theorem elevenAllocationRatios_card_le {l : List ℕ} (hl : ¬ 11 ∣ l.prod) :
+    (elevenAllocationRatios l).card ≤ 10 := by
+  have h : elevenAllocationRatios l ⊆ (Finset.univ.erase (0 : ZMod 11)) := by
+    intro q hq
+    obtain ⟨⟨r,s⟩, hm, rfl⟩ := (mem_elevenAllocationRatios l q).mp hq
+    have hn : (r : ZMod 11) * (s : ZMod 11) ≠ 0 := by
+      intro hz
+      have hd := (ZMod.natCast_zmod_eq_zero_iff_dvd (r*s) 11).mp
+        (by simpa only [Nat.cast_mul] using hz)
+      exact hl (hd.trans (eleven_allocation_mul_dvd_prod hm))
+    exact Finset.mem_erase.mpr ⟨div_ne_zero
+      (fun hz => hn (by simp [hz])) (fun hz => hn (by simp [hz])), Finset.mem_univ _⟩
+  have hc : (Finset.univ.erase (0 : ZMod 11)).card = 10 := by decide
+  exact hc ▸ Finset.card_le_card h
+
+/-- Exact ratio test for the single starting denominator `x = (p+11)/4`. -/
+theorem fixed_first_eleven_ratios_iff {p x : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x) :
+    (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) ↔
+    (-1 : ZMod 11) ∈ elevenAllocationRatios (p*x).primeFactorsList := by
+  rw [fixed_first_eleven_allocation_iff hp hp11 hpx, List.any_eq_true,
+    mem_elevenAllocationRatios]
+  have hne : p*x ≠ 0 := by
+    exact Nat.mul_ne_zero hp.ne_zero (by omega)
+  have hs {r s : ℕ} (hm : (r,s) ∈ elevenAllocationProducts (p*x).primeFactorsList) :
+      (s : ZMod 11) ≠ 0 := by
+    intro hz
+    have hd := (ZMod.natCast_zmod_eq_zero_iff_dvd s 11).mp hz
+    exact eleven_product_not_dvd hp hp11 hpx
+      ((hd.trans (Nat.dvd_mul_left s r)).trans ((eleven_prime_factor_allocation_iff hne).mp hm))
+  constructor
+  · rintro ⟨⟨r,s⟩, hm, hd⟩
+    have hz : (r : ZMod 11) + (s : ZMod 11) = 0 := by
+      rw [← Nat.cast_add, ZMod.natCast_zmod_eq_zero_iff_dvd]
+      exact of_decide_eq_true hd
+    refine ⟨(r,s), hm, (div_eq_iff (hs hm)).mpr ?_⟩
+    simpa using (eq_neg_of_add_eq_zero_left hz)
+  · rintro ⟨⟨r,s⟩, hm, he⟩
+    have he' : (r : ZMod 11) = -(s : ZMod 11) := by
+      simpa using (div_eq_iff (hs hm)).mp he
+    refine ⟨(r,s), hm, decide_eq_true ?_⟩
+    rw [← ZMod.natCast_zmod_eq_zero_iff_dvd, Nat.cast_add, he', neg_add_cancel]
+
+
+theorem fixed_first_eleven_ratios_card_le {p x : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x) :
+    (elevenAllocationRatios (p*x).primeFactorsList).card ≤ 10 := by
+  apply elevenAllocationRatios_card_le
+  rw [Nat.prod_primeFactorsList (Nat.mul_ne_zero hp.ne_zero (by omega))]
+  exact eleven_product_not_dvd hp hp11 hpx
 
 end ErdosStraus

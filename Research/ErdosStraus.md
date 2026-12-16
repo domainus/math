@@ -586,3 +586,19 @@ residues `[2,3,3,6]` and a miss for `p = 97, x = 27` with retained residues
 `[3,3,3,9]`. A miss rules out this first denominator only. The state bound
 does not account for factoring `p*x`, make a claim about the implementation's
 runtime, or prove the conjecture.
+
+### December 15: ten reachable ratios suffice for shift 11
+
+Fix a prime `p > 11` and `4x = p + 11`. Neither `p` nor `x` is
+divisible by 11. In particular, both products in every factor
+allocation of `p*x` have nonzero residue. Replace a pair `(r,s)` by
+`r/s` in the field modulo 11. For each factor `a`, the three
+possibilities are to keep the ratio, multiply it by `a`, or divide it
+by `a`. The initial ratio is 1; a sum of zero modulo 11 corresponds to
+ratio -1. Lean checks the image of the allocation recursion, the
+ten-state bound, and the exact correspondence to a completion with
+this fixed first denominator. This is not a runtime benchmark or a
+claim about any other denominator.
+
+Next: see whether identifying inverse ratios can further reduce the
+state set without losing either transition or the target.

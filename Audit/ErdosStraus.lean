@@ -468,3 +468,43 @@ example : ∀ w ∈ ErdosStraus.elevenAllocationStates [3,3,3,9],
       (fun w => (11 : ℕ) ∣ w.1 + w.2) := Finset.mem_filter.mpr this
   rw [hnone] at hmem
   simp only [Finset.not_mem_empty] at hmem
+
+#print axioms ErdosStraus.mem_elevenAllocationRatios
+#print axioms ErdosStraus.elevenAllocationRatios_card_le
+#print axioms ErdosStraus.fixed_first_eleven_ratios_iff
+#print axioms ErdosStraus.fixed_first_eleven_ratios_card_le
+
+-- Test the residue target against executable natural-number allocations.
+private instance : Fact (Nat.Prime 11) := ⟨by decide⟩
+
+private theorem elevenRatioFixture (l : List ℕ) (hl : ¬ 11 ∣ l.prod) :
+    (-1 : ZMod 11) ∈ ErdosStraus.elevenAllocationRatios l ↔
+    (ErdosStraus.elevenAllocationProducts l).any
+      (fun w => decide (11 ∣ w.1+w.2)) = true := by
+  rw [ErdosStraus.mem_elevenAllocationRatios, List.any_eq_true]
+  have hn {r s : ℕ} (hm : (r,s) ∈ ErdosStraus.elevenAllocationProducts l) :
+      (s : ZMod 11) ≠ 0 := by
+    intro hz
+    have hd := (ZMod.natCast_zmod_eq_zero_iff_dvd s 11).mp hz
+    exact hl ((hd.trans (Nat.dvd_mul_left s r)).trans
+      (ErdosStraus.eleven_allocation_mul_dvd_prod hm))
+  constructor
+  · rintro ⟨⟨r,s⟩, hm, he⟩
+    have hr : (r : ZMod 11) = -(s : ZMod 11) := by
+      simpa using (div_eq_iff (hn hm)).mp he
+    refine ⟨(r,s), hm, decide_eq_true ?_⟩
+    rw [← ZMod.natCast_zmod_eq_zero_iff_dvd, Nat.cast_add, hr, neg_add_cancel]
+  · rintro ⟨⟨r,s⟩, hm, hd⟩
+    have hz : (r : ZMod 11) + (s : ZMod 11) = 0 := by
+      rw [← Nat.cast_add, ZMod.natCast_zmod_eq_zero_iff_dvd]
+      exact of_decide_eq_true hd
+    refine ⟨(r,s), hm, (div_eq_iff (hn hm)).mpr ?_⟩
+    simpa using (eq_neg_of_add_eq_zero_left hz)
+
+-- Exact shift-11 fixtures: 61 * 18 accepts, 97 * 27 does not.
+example : (-1 : ZMod 11) ∈ ErdosStraus.elevenAllocationRatios [2,3,3,61] := by
+  rw [elevenRatioFixture _ (by decide)]
+  decide
+example : (-1 : ZMod 11) ∉ ErdosStraus.elevenAllocationRatios [3,3,3,97] := by
+  rw [elevenRatioFixture _ (by decide)]
+  decide
