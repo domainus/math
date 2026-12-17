@@ -508,3 +508,16 @@ example : (-1 : ZMod 11) ∈ ErdosStraus.elevenAllocationRatios [2,3,3,61] := by
 example : (-1 : ZMod 11) ∉ ErdosStraus.elevenAllocationRatios [3,3,3,97] := by
   rw [elevenRatioFixture _ (by decide)]
   decide
+
+#print axioms elevenFoldedRatios_eq_image
+#print axioms mem_elevenFoldedRatios_neg_one
+#print axioms elevenFoldedRatios_card_le
+#print axioms fixed_first_eleven_folded_iff
+#print axioms fixed_first_eleven_folded_card_le
+
+example : (-1 : ZMod 11) ∈ ErdosStraus.elevenFoldedRatios [2,3,3,61] := by
+  rw [mem_elevenFoldedRatios_neg_one, elevenRatioFixture _ (by decide)]
+  decide
+example : (-1 : ZMod 11) ∉ ErdosStraus.elevenFoldedRatios [3,3,3,97] := by
+  rw [mem_elevenFoldedRatios_neg_one, elevenRatioFixture _ (by decide)]
+  decide

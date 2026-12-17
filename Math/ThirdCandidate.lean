@@ -1415,4 +1415,173 @@ theorem fixed_first_eleven_ratios_card_le {p x : ℕ}
   rw [Nat.prod_primeFactorsList (Nat.mul_ne_zero hp.ne_zero (by omega))]
   exact eleven_product_not_dvd hp hp11 hpx
 
+/-- Choose one representative for the pair consisting of a ratio and its inverse. -/
+def elevenCanon (r : ZMod 11) : ZMod 11 :=
+  if r.val ≤ r⁻¹.val then r else r⁻¹
+
+private theorem elevenCanon_inv (r : ZMod 11) :
+    elevenCanon r⁻¹ = elevenCanon r := by
+  unfold elevenCanon
+  rw [inv_inv]
+  split <;> split
+  · exact ZMod.val_injective 11 (Nat.le_antisymm ‹r⁻¹.val ≤ r.val› ‹r.val ≤ r⁻¹.val›)
+  · rfl
+  · rfl
+  · omega
+
+private def elevenFoldStep (a r : ZMod 11) : Finset (ZMod 11) :=
+  {elevenCanon r, elevenCanon (a * r), elevenCanon (r / a)}
+
+private theorem elevenFoldStep_inv (a r : ZMod 11) :
+    elevenFoldStep a r⁻¹ = elevenFoldStep a r := by
+  have h₁ : elevenCanon (a * r⁻¹) = elevenCanon (r / a) := by
+    rw [← elevenCanon_inv (r / a)]
+    simp [div_eq_mul_inv, mul_comm]
+  have h₂ : elevenCanon (r⁻¹ / a) = elevenCanon (a * r) := by
+    rw [← elevenCanon_inv (a * r)]
+    simp [div_eq_mul_inv, mul_comm]
+  ext q
+  simp only [elevenFoldStep, Finset.mem_insert, Finset.mem_singleton, elevenCanon_inv, h₁, h₂]
+  tauto
+
+private theorem elevenFoldStep_canon (a r : ZMod 11) :
+    elevenFoldStep a (elevenCanon r) = elevenFoldStep a r := by
+  unfold elevenCanon
+  split
+  · rfl
+  · exact elevenFoldStep_inv a r
+
+/-- The same ratio search with inverse ratios stored as a single state. -/
+def elevenFoldedRatios : List ℕ → Finset (ZMod 11)
+  | [] => {elevenCanon 1}
+  | a :: l => (elevenFoldedRatios l).biUnion (elevenFoldStep a)
+
+/-- Folding never introduces spurious states or loses a reachable inverse class. -/
+theorem elevenFoldedRatios_eq_image (l : List ℕ) :
+    elevenFoldedRatios l = (elevenAllocationRatios l).image elevenCanon := by
+  induction l with
+  | nil => simp [elevenFoldedRatios, elevenAllocationRatios]
+  | cons a l ih =>
+    ext q
+    simp only [elevenFoldedRatios, ih, Finset.mem_biUnion, Finset.mem_image]
+    simp only [elevenAllocationRatios, Finset.mem_union, Finset.mem_image]
+    constructor
+    · rintro ⟨_, ⟨r, hr, rfl⟩, hq⟩
+      rw [elevenFoldStep_canon] at hq
+      simp only [elevenFoldStep, Finset.mem_insert, Finset.mem_singleton] at hq
+      rcases hq with h | h | h
+      · exact ⟨r, Or.inl (Or.inl hr), h.symm⟩
+      · exact ⟨_, Or.inl (Or.inr ⟨r, hr, rfl⟩), h.symm⟩
+      · exact ⟨_, Or.inr ⟨r, hr, rfl⟩, h.symm⟩
+    · rintro ⟨s, (h | h) | h, rfl⟩
+      · exact ⟨elevenCanon s, ⟨s,h,rfl⟩, by
+          rw [elevenFoldStep_canon]; simp [elevenFoldStep]⟩
+      · obtain ⟨r, hr, rfl⟩ := h
+        exact ⟨elevenCanon r, ⟨r,hr,rfl⟩, by
+          rw [elevenFoldStep_canon]; simp [elevenFoldStep]⟩
+      · obtain ⟨r, hr, rfl⟩ := h
+        exact ⟨elevenCanon r, ⟨r,hr,rfl⟩, by
+          rw [elevenFoldStep_canon]; simp [elevenFoldStep]⟩
+
+private theorem elevenCanon_neg_one_iff (r : ZMod 11) :
+    elevenCanon r = -1 ↔ r = -1 := by
+  unfold elevenCanon
+  split
+  · rfl
+  · constructor
+    · intro h
+      simpa using congrArg Inv.inv h
+    · intro h
+      simp [h]
+
+/-- Accepting the inverse class of −1 is equivalent to reaching −1 itself. -/
+theorem mem_elevenFoldedRatios_neg_one (l : List ℕ) :
+    (-1 : ZMod 11) ∈ elevenFoldedRatios l ↔ (-1 : ZMod 11) ∈ elevenAllocationRatios l := by
+  rw [elevenFoldedRatios_eq_image, Finset.mem_image]
+  constructor
+  · rintro ⟨r, hr, h⟩
+    rw [(elevenCanon_neg_one_iff r).mp h] at hr
+    exact hr
+  · intro h
+    exact ⟨-1, h, (elevenCanon_neg_one_iff _).mpr rfl⟩
+
+private def elevenFoldReps : Finset (ZMod 11) := {1, 2, 3, 5, 7, 10}
+
+private theorem elevenCanon_mem_reps (r : ZMod 11) (hr : r ≠ 0) :
+    elevenCanon r ∈ elevenFoldReps := by
+  fin_cases r
+  · exact (hr rfl).elim
+  · change elevenCanon (1 : ZMod 11) ∈ elevenFoldReps
+    unfold elevenCanon
+    rw [ZMod.inv_eq_of_mul_eq_one 11 (1 : ZMod 11) 1 (by decide)]
+    decide
+  · change elevenCanon (2 : ZMod 11) ∈ elevenFoldReps
+    unfold elevenCanon
+    rw [ZMod.inv_eq_of_mul_eq_one 11 (2 : ZMod 11) 6 (by decide)]
+    decide
+  · change elevenCanon (3 : ZMod 11) ∈ elevenFoldReps
+    unfold elevenCanon
+    rw [ZMod.inv_eq_of_mul_eq_one 11 (3 : ZMod 11) 4 (by decide)]
+    decide
+  · change elevenCanon (4 : ZMod 11) ∈ elevenFoldReps
+    unfold elevenCanon
+    rw [ZMod.inv_eq_of_mul_eq_one 11 (4 : ZMod 11) 3 (by decide)]
+    decide
+  · change elevenCanon (5 : ZMod 11) ∈ elevenFoldReps
+    unfold elevenCanon
+    rw [ZMod.inv_eq_of_mul_eq_one 11 (5 : ZMod 11) 9 (by decide)]
+    decide
+  · change elevenCanon (6 : ZMod 11) ∈ elevenFoldReps
+    unfold elevenCanon
+    rw [ZMod.inv_eq_of_mul_eq_one 11 (6 : ZMod 11) 2 (by decide)]
+    decide
+  · change elevenCanon (7 : ZMod 11) ∈ elevenFoldReps
+    unfold elevenCanon
+    rw [ZMod.inv_eq_of_mul_eq_one 11 (7 : ZMod 11) 8 (by decide)]
+    decide
+  · change elevenCanon (8 : ZMod 11) ∈ elevenFoldReps
+    unfold elevenCanon
+    rw [ZMod.inv_eq_of_mul_eq_one 11 (8 : ZMod 11) 7 (by decide)]
+    decide
+  · change elevenCanon (9 : ZMod 11) ∈ elevenFoldReps
+    unfold elevenCanon
+    rw [ZMod.inv_eq_of_mul_eq_one 11 (9 : ZMod 11) 5 (by decide)]
+    decide
+  · change elevenCanon (10 : ZMod 11) ∈ elevenFoldReps
+    unfold elevenCanon
+    rw [ZMod.inv_eq_of_mul_eq_one 11 (10 : ZMod 11) 10 (by decide)]
+    decide
+
+theorem elevenFoldedRatios_card_le {l : List ℕ} (hl : ¬ 11 ∣ l.prod) :
+    (elevenFoldedRatios l).card ≤ 6 := by
+  rw [elevenFoldedRatios_eq_image]
+  have hs : (elevenAllocationRatios l).image elevenCanon ⊆ elevenFoldReps := by
+    intro q hq
+    obtain ⟨r, hr, rfl⟩ := Finset.mem_image.mp hq
+    apply elevenCanon_mem_reps
+    obtain ⟨⟨s,t⟩, hm, rfl⟩ := (mem_elevenAllocationRatios l r).mp hr
+    have hn : (s : ZMod 11) * (t : ZMod 11) ≠ 0 := by
+      intro hz
+      have hd := (ZMod.natCast_zmod_eq_zero_iff_dvd (s*t) 11).mp
+        (by simpa only [Nat.cast_mul] using hz)
+      exact hl (hd.trans (eleven_allocation_mul_dvd_prod hm))
+    exact div_ne_zero (fun h => hn (by simp [h])) (fun h => hn (by simp [h]))
+  have hc : elevenFoldReps.card = 6 := by decide
+  exact hc ▸ Finset.card_le_card hs
+
+/-- The exact fixed-denominator test using at most six inverse classes. -/
+theorem fixed_first_eleven_folded_iff {p x : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x) :
+    (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) ↔
+    (-1 : ZMod 11) ∈ elevenFoldedRatios (p*x).primeFactorsList := by
+  rw [mem_elevenFoldedRatios_neg_one, fixed_first_eleven_ratios_iff hp hp11 hpx]
+
+theorem fixed_first_eleven_folded_card_le {p x : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x) :
+    (elevenFoldedRatios (p*x).primeFactorsList).card ≤ 6 := by
+  apply elevenFoldedRatios_card_le
+  rw [Nat.prod_primeFactorsList (Nat.mul_ne_zero hp.ne_zero (by omega))]
+  exact eleven_product_not_dvd hp hp11 hpx
+
 end ErdosStraus

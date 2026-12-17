@@ -602,3 +602,21 @@ claim about any other denominator.
 
 Next: see whether identifying inverse ratios can further reduce the
 state set without losing either transition or the target.
+
+### December 16: six inverse classes suffice for shift 11
+
+Identify a nonzero ratio with its inverse, storing the member with the
+smaller least nonnegative residue. The six representatives are
+`1, 2, 3, 5, 7, 10`. Reversing a ratio swaps the multiply and divide
+branches, so the two ratios have the same folded successors. Lean proves
+that the folded recursion is exactly the image of the original ratio
+recursion, even before excluding zero. The product condition excludes
+zero for the size bound. The target `-1` is its own inverse, so this
+compression preserves the exact yes/no test for `4x = p + 11`. The audit
+retains the accepting and rejecting examples. This is a bound on the
+number of distinct stored residues, not a bound on factoring time,
+a coverage claim about other first denominators, or a solution of the
+conjecture.
+
+Next: test whether factors at steps that do not enlarge the reachable set
+can be discarded to certify acceptance with a short sublist.
