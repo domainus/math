@@ -1584,4 +1584,76 @@ theorem fixed_first_eleven_folded_card_le {p x : ℕ}
   rw [Nat.prod_primeFactorsList (Nat.mul_ne_zero hp.ne_zero (by omega))]
   exact eleven_product_not_dvd hp hp11 hpx
 
+private theorem elevenCanon_idem (r : ZMod 11) :
+    elevenCanon (elevenCanon r) = elevenCanon r := by
+  rcases (show elevenCanon r = r ∨ elevenCanon r = r⁻¹ by
+    unfold elevenCanon
+    split <;> simp) with h | h
+  · exact congrArg elevenCanon h
+  · exact (congrArg elevenCanon h).trans (elevenCanon_inv r)
+
+private theorem elevenFoldedRatios_subset_cons (a : ℕ) (l : List ℕ) :
+    elevenFoldedRatios l ⊆ elevenFoldedRatios (a :: l) := by
+  intro r hr
+  have h : elevenCanon r = r := by
+    rw [elevenFoldedRatios_eq_image] at hr
+    obtain ⟨q, _, rfl⟩ := Finset.mem_image.mp hr
+    exact elevenCanon_idem q
+  exact Finset.mem_biUnion.mpr ⟨r, hr, by simp [elevenFoldStep, h]⟩
+
+private theorem elevenFoldedRatios_prune (l : List ℕ) :
+    ∃ w : List ℕ, w.Sublist l ∧ elevenFoldedRatios w = elevenFoldedRatios l ∧
+      w.length + 1 ≤ (elevenFoldedRatios l).card := by
+  induction l with
+  | nil => exact ⟨[], List.Sublist.slnil, rfl, by simp [elevenFoldedRatios]⟩
+  | cons a l ih =>
+    obtain ⟨w, hw, he, hc⟩ := ih
+    by_cases h : elevenFoldedRatios l = elevenFoldedRatios (a :: l)
+    · exact ⟨w, hw.cons a, he.trans h, h ▸ hc⟩
+    · have hlt := Finset.card_lt_card
+        (Finset.ssubset_iff_subset_ne.mpr ⟨elevenFoldedRatios_subset_cons a l, h⟩)
+      refine ⟨a :: w, hw.cons₂ a, ?_, ?_⟩
+      · simp only [elevenFoldedRatios, he]
+      · simp only [List.length_cons]
+        omega
+
+/-- At most five factor occurrences suffice to preserve the whole folded search,
+not merely its answer at the target ratio. -/
+theorem elevenFoldedRatios_short_sublist {l : List ℕ} (hl : ¬ 11 ∣ l.prod) :
+    ∃ w : List ℕ, w.Sublist l ∧ w.length ≤ 5 ∧
+      elevenFoldedRatios w = elevenFoldedRatios l := by
+  obtain ⟨w, hw, he, hc⟩ := elevenFoldedRatios_prune l
+  have hb := elevenFoldedRatios_card_le hl
+  exact ⟨w, hw, by omega, he⟩
+
+private theorem elevenFoldedRatios_mono {w l : List ℕ} (h : w.Sublist l) :
+    elevenFoldedRatios w ⊆ elevenFoldedRatios l := by
+  induction h with
+  | slnil => exact fun _ hx => hx
+  | cons a h ih => exact fun _ hx => elevenFoldedRatios_subset_cons a _ (ih hx)
+  | cons₂ a h ih =>
+    intro q hq
+    simp only [elevenFoldedRatios, Finset.mem_biUnion] at hq ⊢
+    obtain ⟨r, hr, hs⟩ := hq
+    exact ⟨r, ih hr, hs⟩
+
+/-- There is an ordered completion at the prescribed first denominator exactly
+when at most five prime-factor occurrences can produce the target ratio. -/
+theorem fixed_first_eleven_short_witness_iff {p x : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x) :
+    (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) ↔
+    ∃ w : List ℕ, w.Sublist (p*x).primeFactorsList ∧ w.length ≤ 5 ∧
+      (-1 : ZMod 11) ∈ elevenFoldedRatios w := by
+  have hn : ¬ 11 ∣ (p*x).primeFactorsList.prod := by
+    rw [Nat.prod_primeFactorsList (Nat.mul_ne_zero hp.ne_zero (by omega))]
+    exact eleven_product_not_dvd hp hp11 hpx
+  rw [fixed_first_eleven_folded_iff hp hp11 hpx]
+  constructor
+  · intro h
+    obtain ⟨w, hw, hl, he⟩ := elevenFoldedRatios_short_sublist hn
+    exact ⟨w, hw, hl, by rwa [he]⟩
+  · rintro ⟨w, hw, _, ht⟩
+    exact elevenFoldedRatios_mono hw ht
+
 end ErdosStraus

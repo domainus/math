@@ -521,3 +521,11 @@ example : (-1 : ZMod 11) ∈ ErdosStraus.elevenFoldedRatios [2,3,3,61] := by
 example : (-1 : ZMod 11) ∉ ErdosStraus.elevenFoldedRatios [3,3,3,97] := by
   rw [mem_elevenFoldedRatios_neg_one, elevenRatioFixture _ (by decide)]
   decide
+
+#print axioms elevenFoldedRatios_short_sublist
+#print axioms fixed_first_eleven_short_witness_iff
+
+-- An exact ordered completion for the shift-11 choice x = 256.
+example : (256 : ℕ) < 24312 ∧ (24312 : ℕ) < 777984 ∧
+    (4 : ℚ) / 1013 = 1 / 256 + 1 / 24312 + 1 / 777984 := by
+  norm_num

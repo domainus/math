@@ -620,3 +620,21 @@ conjecture.
 
 Next: test whether factors at steps that do not enlarge the reachable set
 can be discarded to certify acceptance with a short sublist.
+
+### December 17: five factor occurrences preserve the full shift-11 search
+
+Process the factors from the tail of the list. Putting the next factor
+on neither side preserves every reachable class. If a step adds no
+class, discard that factor; otherwise keep it. Lean proves that this
+retains a sublist with the same reachable set, and each retained factor
+accounts for a strict increase in the number of classes. With one
+initial state and at most six classes, at most five occurrences are
+needed. Conversely, adding omitted factors cannot destroy any reachable
+class. Thus the shift-11 completion exists exactly when a sublist of at
+most five prime-factor occurrences reaches the target. Occurrences,
+not distinct primes, are counted. The result assumes a factorization
+and does not establish that this choice of first denominator always
+works.
+
+Next: test whether four occurrences suffice for reaching the target
+in the residual prime classes, even when five are needed in general.
