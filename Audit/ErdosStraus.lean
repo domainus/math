@@ -1,3 +1,4 @@
+import Mathlib.Data.List.Sublists
 import Math.ErdosStraus
 import Math.ReducedRemainder
 import Math.SecondCandidate
@@ -529,3 +530,47 @@ example : (-1 : ZMod 11) ∉ ErdosStraus.elevenFoldedRatios [3,3,3,97] := by
 example : (256 : ℕ) < 24312 ∧ (24312 : ℕ) < 777984 ∧
     (4 : ℚ) / 1013 = 1 / 256 + 1 / 24312 + 1 / 777984 := by
   norm_num
+
+private def acceptsEleven (l : List ℕ) : Bool :=
+  (elevenAllocationProducts l).any (fun w => decide (11 ∣ w.1 + w.2))
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 2000000 in
+/-- The general five-occurrence bound cannot be replaced by four: at the
+shift-11 denominator 256 for 1013, its explicit factor list needs five. -/
+theorem shift_eleven_1013_five_occurrences_sharp :
+    (∃ w : List ℕ, w.Sublist (1013 * 256 : ℕ).primeFactorsList ∧ w.length = 5 ∧
+      (-1 : ZMod 11) ∈ elevenFoldedRatios w) ∧
+    ¬ (∃ w : List ℕ, w.Sublist (1013 * 256 : ℕ).primeFactorsList ∧ w.length ≤ 4 ∧
+      (-1 : ZMod 11) ∈ elevenFoldedRatios w) := by
+  have hp : (1013 : ℕ).Prime := by decide
+  have hf : (1013 * 256 : ℕ).primeFactorsList = [2,2,2,2,2,2,2,2,1013] := by
+    symm
+    refine List.eq_of_perm_of_sorted (Nat.primeFactorsList_unique (by decide) ?_)
+      (by decide) (Nat.primeFactorsList_sorted _)
+    intro q hq
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+    have h : q = 2 ∨ q = 1013 := by tauto
+    rcases h with rfl | rfl
+    · exact Nat.prime_two
+    · exact hp
+  rw [hf]
+  constructor
+  · refine ⟨[2,2,2,2,2], List.mem_sublists.mp (by decide), rfl, ?_⟩
+    rw [mem_elevenFoldedRatios_neg_one, elevenRatioFixture _ (by decide)]
+    decide
+  · rintro ⟨w, hw, hlen, ht⟩
+    have hnone : ([2,2,2,2,2,2,2,2,1013] : List ℕ).sublists.any
+        (fun l => decide (l.length ≤ 4) && (decide (¬ 11 ∣ l.prod) && acceptsEleven l)) = false := by decide
+    have hn : ¬ 11 ∣ w.prod := by
+      intro h
+      exact (by decide : ¬ 11 ∣ ([2,2,2,2,2,2,2,2,1013] : List ℕ).prod)
+        (h.trans hw.prod_dvd_prod)
+    have ha : acceptsEleven w = true :=
+      (elevenRatioFixture w hn).mp ((mem_elevenFoldedRatios_neg_one w).mp ht)
+    have ht' : ([2,2,2,2,2,2,2,2,1013] : List ℕ).sublists.any
+        (fun l => decide (l.length ≤ 4) && (decide (¬ 11 ∣ l.prod) && acceptsEleven l)) = true :=
+      List.any_eq_true.mpr ⟨w, List.mem_sublists.mpr hw, by simp [hlen, hn, ha]⟩
+    exact Bool.noConfusion (hnone.symm.trans ht')
+
+#print axioms shift_eleven_1013_five_occurrences_sharp

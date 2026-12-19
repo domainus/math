@@ -638,3 +638,14 @@ works.
 
 Next: test whether four occurrences suffice for reaching the target
 in the residual prime classes, even when five are needed in general.
+
+### December 18: five occurrences are necessary in one shift-11 example
+
+The choice `p = 1013`, `x = 256` has an ordered completion, and the
+factor list of `p*x` has eight copies of 2 and one copy of 1013.
+Five copies of 2 reach `-1` modulo 11. The Lean audit certifies that
+no sublist of at most four occurrences reaches the target, including
+sublists containing 1013. This establishes sharpness of the general
+five-occurrence bound for this fixed-denominator test, not the need
+for five occurrences in every congruence class. The remaining
+prime-class classification is separate.
