@@ -1,4 +1,5 @@
 import Mathlib.Data.List.Sublists
+import Mathlib.Tactic.NormNum.Prime
 import Math.ErdosStraus
 import Math.ReducedRemainder
 import Math.SecondCandidate
@@ -574,3 +575,48 @@ theorem shift_eleven_1013_five_occurrences_sharp :
     exact Bool.noConfusion (hnone.symm.trans ht')
 
 #print axioms shift_eleven_1013_five_occurrences_sharp
+
+-- The witness also gives an increasing Egyptian-fraction expansion.
+example : (559561 : ℕ) % 840 = 121 ∧ 4 * (139893 : ℕ) = 559561 + 11 ∧
+    (139893 : ℕ) < 7248553194 ∧ (7248553194 : ℕ) < 389858459042 ∧
+    (4 : ℚ) / 559561 = 1 / 139893 + 1 / 7248553194 + 1 / 389858459042 := by
+  norm_num
+
+private def residualFixtureFactors : List ℕ := [3,13,17,211,559561]
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 2000000 in
+/-- Four prime-factor occurrences are necessary and sufficient at the shift-11
+first denominator 139893 for the residual prime 559561. -/
+theorem shift_eleven_559561_four_occurrences_sharp :
+    (∃ w : List ℕ, w.Sublist (559561 * 139893 : ℕ).primeFactorsList ∧ w.length = 4 ∧
+      (-1 : ZMod 11) ∈ elevenFoldedRatios w) ∧
+    ¬ (∃ w : List ℕ, w.Sublist (559561 * 139893 : ℕ).primeFactorsList ∧ w.length ≤ 3 ∧
+      (-1 : ZMod 11) ∈ elevenFoldedRatios w) := by
+  have hf : (559561 * 139893 : ℕ).primeFactorsList = residualFixtureFactors := by
+    symm
+    refine List.eq_of_perm_of_sorted (Nat.primeFactorsList_unique (by decide) ?_)
+      (by decide) (Nat.primeFactorsList_sorted _)
+    intro q hq
+    simp only [residualFixtureFactors, List.mem_cons, List.not_mem_nil, or_false] at hq
+    rcases hq with rfl | rfl | rfl | rfl | rfl <;> norm_num
+  rw [hf]
+  constructor
+  · refine ⟨[3,13,17,211], List.mem_sublists.mp (by decide), rfl, ?_⟩
+    rw [mem_elevenFoldedRatios_neg_one, elevenRatioFixture _ (by decide)]
+    decide
+  · rintro ⟨w, hw, hlen, ht⟩
+    have hnone : residualFixtureFactors.sublists.any
+        (fun l => decide (l.length ≤ 3) && (decide (¬ 11 ∣ l.prod) && acceptsEleven l)) = false := by
+      decide
+    have hn : ¬ 11 ∣ w.prod := by
+      intro h
+      exact (by decide : ¬ 11 ∣ residualFixtureFactors.prod) (h.trans hw.prod_dvd_prod)
+    have ha : acceptsEleven w = true :=
+      (elevenRatioFixture w hn).mp ((mem_elevenFoldedRatios_neg_one w).mp ht)
+    have ht' : residualFixtureFactors.sublists.any
+        (fun l => decide (l.length ≤ 3) && (decide (¬ 11 ∣ l.prod) && acceptsEleven l)) = true :=
+      List.any_eq_true.mpr ⟨w, List.mem_sublists.mpr hw, by simp [hlen, hn, ha]⟩
+    exact Bool.noConfusion (hnone.symm.trans ht')
+
+#print axioms shift_eleven_559561_four_occurrences_sharp

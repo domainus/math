@@ -649,3 +649,15 @@ sublists containing 1013. This establishes sharpness of the general
 five-occurrence bound for this fixed-denominator test, not the need
 for five occurrences in every congruence class. The remaining
 prime-class classification is separate.
+
+### December 19: four occurrences are necessary in a residual example
+
+For p = 559561 (congruent to 121 modulo 840), shift 11 fixes the
+first denominator at x = 139893. Its factor allocation uses
+51 = 3 × 17 and 2743 = 13 × 211; their sum is divisible by 11.
+Lean checks the ordered completion with denominators 139893,
+7248553194, and 389858459042. It also certifies that no sublist of
+at most three occurrences of the prime factors of p*x accepts.
+This shows that a three-occurrence bound cannot cover all accepting
+examples in this residual class. It does not establish a four-occurrence
+upper bound for the class or resolve the Erdős–Straus conjecture.
