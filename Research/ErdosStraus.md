@@ -661,3 +661,22 @@ at most three occurrences of the prime factors of p*x accepts.
 This shows that a three-occurrence bound cannot cover all accepting
 examples in this residual class. It does not establish a four-occurrence
 upper bound for the class or resolve the Erdős–Straus conjecture.
+
+### December 20: retain the factor 3 in the finite search
+
+Starting from a sublist of at most five occurrences that preserves
+all folded ratio states, add back one marked factor if necessary.
+Lean proves that the resulting sublist still preserves all folded
+states and has length at most six. For the fixed shift-11 candidate
+with p congruent to 121 modulo 840, Lean also proves that 3 is an
+eligible marked factor: it divides x, so an actual occurrence belongs
+to the prime-factor list of p*x.
+
+An exploratory computation on the 3,003 multisets of at most six
+nonzero residues containing 3 found that the target is unreachable
+in 274, and reachable in 2,729. The smallest accepting sublist had
+size one, two, three, or four in 1,001, 1,554, 146, and 28 cases
+respectively. This finite computation is not part of the Lean audit.
+The next step is a checked reduction to the finite residue cases and
+a proof of the four-occurrence target bound, not of completion for
+every prime in the class.

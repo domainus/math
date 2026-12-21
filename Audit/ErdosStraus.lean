@@ -620,3 +620,6 @@ theorem shift_eleven_559561_four_occurrences_sharp :
     exact Bool.noConfusion (hnone.symm.trans ht')
 
 #print axioms shift_eleven_559561_four_occurrences_sharp
+
+#print axioms elevenFoldedRatios_short_sublist_with_factor
+#print axioms fixed_first_eleven_121_reserved_three_sublist

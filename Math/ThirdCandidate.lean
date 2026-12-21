@@ -1637,6 +1637,37 @@ private theorem elevenFoldedRatios_mono {w l : List ℕ} (h : w.Sublist l) :
     obtain ⟨r, hr, hs⟩ := hq
     exact ⟨r, ih hr, hs⟩
 
+/-- A selected value can be retained by adding at most one occurrence to a sublist. -/
+private theorem sublist_extend_to_mem {a : ℕ} {w l : List ℕ}
+    (h : w.Sublist l) (ha : a ∈ l) :
+    ∃ v : List ℕ, w.Sublist v ∧ v.Sublist l ∧ a ∈ v ∧ v.length ≤ w.length + 1 := by
+  induction h with
+  | slnil => simp at ha
+  | @cons w l b h ih =>
+    rcases List.mem_cons.mp ha with rfl | ha
+    · exact ⟨a :: w, List.Sublist.cons a (List.Sublist.refl w),
+        List.Sublist.cons₂ a h, by simp, by simp⟩
+    · obtain ⟨v, hwv, hv, hm, hl⟩ := ih ha
+      exact ⟨v, hwv, List.Sublist.cons b hv, hm, hl⟩
+  | @cons₂ w l b h ih =>
+    rcases List.mem_cons.mp ha with rfl | ha
+    · exact ⟨a :: w, List.Sublist.refl _, List.Sublist.cons₂ a h, by simp, by simp⟩
+    · obtain ⟨v, hwv, hv, hm, hl⟩ := ih ha
+      exact ⟨b :: v, List.Sublist.cons₂ b hwv, List.Sublist.cons₂ b hv,
+        List.mem_cons_of_mem _ hm, by simp only [List.length_cons]; omega⟩
+
+/-- Preserve all folded states while insisting that one marked value is retained.
+The bound of six pays at most one occurrence over unmarked state compression. -/
+theorem elevenFoldedRatios_short_sublist_with_factor {a : ℕ} {l : List ℕ}
+    (hn : ¬ 11 ∣ l.prod) (ha : a ∈ l) :
+    ∃ v : List ℕ, v.Sublist l ∧ a ∈ v ∧ v.length ≤ 6 ∧
+      elevenFoldedRatios v = elevenFoldedRatios l := by
+  obtain ⟨w, hw, hl, he⟩ := elevenFoldedRatios_short_sublist hn
+  obtain ⟨v, hwv, hv, hm, hlen⟩ := sublist_extend_to_mem hw ha
+  refine ⟨v, hv, hm, by omega, Finset.Subset.antisymm (elevenFoldedRatios_mono hv) ?_⟩
+  rw [← he]
+  exact elevenFoldedRatios_mono hwv
+
 /-- There is an ordered completion at the prescribed first denominator exactly
 when at most five prime-factor occurrences can produce the target ratio. -/
 theorem fixed_first_eleven_short_witness_iff {p x : ℕ}
@@ -1655,5 +1686,22 @@ theorem fixed_first_eleven_short_witness_iff {p x : ℕ}
     exact ⟨w, hw, hl, by rwa [he]⟩
   · rintro ⟨w, hw, _, ht⟩
     exact elevenFoldedRatios_mono hw ht
+
+/-- For the shift-11 test in the residual class 121, at most six factors
+preserve the folded states and keep a genuine occurrence of 3. This is
+a finite search reduction, not a bound of four or a completion theorem. -/
+theorem fixed_first_eleven_121_reserved_three_sublist {p x : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x) (hc : p % 840 = 121) :
+    ∃ v : List ℕ, v.Sublist (p*x).primeFactorsList ∧ 3 ∈ v ∧ v.length ≤ 6 ∧
+      elevenFoldedRatios v = elevenFoldedRatios (p*x).primeFactorsList := by
+  have hne : p*x ≠ 0 := Nat.mul_ne_zero hp.ne_zero (by omega)
+  have hd : 3 ∣ x := by
+    rw [Nat.dvd_iff_mod_eq_zero]
+    omega
+  have h3 : 3 ∈ (p*x).primeFactorsList :=
+    (Nat.mem_primeFactorsList hne).mpr ⟨by decide, hd.trans (Nat.dvd_mul_left _ _)⟩
+  apply elevenFoldedRatios_short_sublist_with_factor _ h3
+  rw [Nat.prod_primeFactorsList hne]
+  exact eleven_product_not_dvd hp hp11 hpx
 
 end ErdosStraus
