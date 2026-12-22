@@ -623,3 +623,18 @@ theorem shift_eleven_559561_four_occurrences_sharp :
 
 #print axioms elevenFoldedRatios_short_sublist_with_factor
 #print axioms fixed_first_eleven_121_reserved_three_sublist
+
+#print axioms elevenFoldedRatios_map_mod
+#print axioms elevenFoldedRatios_perm
+#print axioms elevenFoldedRatios_lift_residue_sublist
+#print axioms elevenFoldedRatios_residue_witness_iff
+#print axioms fixed_first_eleven_residue_witness_iff
+
+-- The two occurrences of residue 2 lift to two distinct list positions,
+-- even though both actual values differ from their common residue.
+example : ∃ w : List ℕ, w.Sublist [13, 7, 79] ∧
+    w.map (· % 11) = [2,2] ∧ w.length = 2 ∧
+    elevenFoldedRatios w = elevenFoldedRatios [2,2] := by
+  exact elevenFoldedRatios_lift_residue_sublist
+    (l := [13, 7, 79]) (v := [2,2])
+    (List.mem_sublists.mp (by decide))

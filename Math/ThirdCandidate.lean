@@ -1704,4 +1704,66 @@ theorem fixed_first_eleven_121_reserved_three_sublist {p x : ℕ}
   rw [Nat.prod_primeFactorsList hne]
   exact eleven_product_not_dvd hp hp11 hpx
 
+/-- Replacing each multiplicative input by its residue does not change the
+reachable folded ratios. No coprimality hypothesis is needed. -/
+theorem elevenFoldedRatios_map_mod (l : List ℕ) :
+    elevenFoldedRatios (l.map (· % 11)) = elevenFoldedRatios l := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    simp only [List.map_cons, elevenFoldedRatios, ih]
+    have ha : ((a % 11 : ℕ) : ZMod 11) = (a : ZMod 11) := by
+      exact ZMod.natCast_mod a 11
+    rw [ha]
+
+/-- Only the residue multiset matters for folded reachability: rearranging
+the input does not change the reachable states. -/
+theorem elevenFoldedRatios_perm {l m : List ℕ} (hm : l.Perm m) :
+    elevenFoldedRatios l = elevenFoldedRatios m := by
+  have hr : elevenAllocationRatios l = elevenAllocationRatios m := by
+    ext q
+    simp only [mem_elevenAllocationRatios]
+    constructor
+    · rintro ⟨w, hw, hq⟩
+      exact ⟨w, (eleven_allocation_perm hm).mem_iff.mp hw, hq⟩
+    · rintro ⟨w, hw, hq⟩
+      exact ⟨w, (eleven_allocation_perm hm).mem_iff.mpr hw, hq⟩
+  rw [elevenFoldedRatios_eq_image, elevenFoldedRatios_eq_image, hr]
+
+/-- A witness among residues lifts to actual occurrences, with lengths and
+the full state set preserved. Repeated residues are not deduplicated. -/
+theorem elevenFoldedRatios_lift_residue_sublist {v l : List ℕ}
+    (hv : v.Sublist (l.map (· % 11))) :
+    ∃ w : List ℕ, w.Sublist l ∧ w.map (· % 11) = v ∧
+      w.length = v.length ∧ elevenFoldedRatios w = elevenFoldedRatios v := by
+  obtain ⟨w, hw, he⟩ := List.sublist_map_iff.mp hv
+  refine ⟨w, hw, he.symm, ?_, ?_⟩
+  · simpa using congrArg List.length he.symm
+  · rw [he, elevenFoldedRatios_map_mod]
+
+/-- Witness searches at any given length bound are interchangeable between the
+actual list and the list of residues, including for the target ratio `-1`. -/
+theorem elevenFoldedRatios_residue_witness_iff (l : List ℕ) (q : ZMod 11) (k : ℕ) :
+    (∃ w : List ℕ, w.Sublist l ∧ w.length ≤ k ∧ q ∈ elevenFoldedRatios w) ↔
+    ∃ v : List ℕ, v.Sublist (l.map (· % 11)) ∧ v.length ≤ k ∧
+      q ∈ elevenFoldedRatios v := by
+  constructor
+  · rintro ⟨w, hw, hlen, hq⟩
+    refine ⟨w.map (· % 11), hw.map _, by simpa using hlen, ?_⟩
+    rwa [elevenFoldedRatios_map_mod]
+  · rintro ⟨v, hv, hlen, hq⟩
+    obtain ⟨w, hw, _, hlength, hstates⟩ := elevenFoldedRatios_lift_residue_sublist hv
+    exact ⟨w, hw, by rwa [hlength], by rwa [hstates]⟩
+
+/-- For the prescribed first denominator, a witness of at most five residue
+occurrences suffices, and every ordered completion yields one. -/
+theorem fixed_first_eleven_residue_witness_iff {p x : ℕ}
+    (hp : p.Prime) (hp11 : 11 < p) (hpx : p + 11 = 4*x) :
+    (∃ y z : ℕ, x < y ∧ y < z ∧
+      4 / (p : ℚ) = 1 / (x : ℚ) + 1 / (y : ℚ) + 1 / (z : ℚ)) ↔
+    ∃ v : List ℕ, v.Sublist ((p*x).primeFactorsList.map (· % 11)) ∧ v.length ≤ 5 ∧
+      (-1 : ZMod 11) ∈ elevenFoldedRatios v := by
+  rw [fixed_first_eleven_short_witness_iff hp hp11 hpx]
+  exact elevenFoldedRatios_residue_witness_iff _ _ _
+
 end ErdosStraus

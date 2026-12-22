@@ -680,3 +680,17 @@ respectively. This finite computation is not part of the Lean audit.
 The next step is a checked reduction to the finite residue cases and
 a proof of the four-occurrence target bound, not of completion for
 every prime in the class.
+
+### December 21: the fixed-denominator search descends to residues
+
+Lean proves that reducing inputs modulo 11 and rearranging their
+order preserves the folded state set. An accepting residue sublist
+can be lifted back to actual factor occurrences with exactly the same
+length. In particular, repeated residues are not merged into a single
+factor. Combining the lift with the existing five-occurrence bound
+gives an equivalent residue-only test for completion at the prescribed
+first denominator.
+
+This is the bridge needed for a finite residue-multiset proof. The
+proposed four-occurrence bound for accepting inputs in the residual
+class 121 is still unproved here. No additional prime class is settled.
